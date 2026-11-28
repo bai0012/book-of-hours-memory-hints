@@ -16,6 +16,8 @@ foreach ($name in @('BookMemoryHintsNative.dll', '0Harmony.dll', 'Harmony.LICENS
     Copy-Item -LiteralPath (Join-Path $compiled $name) -Destination (Join-Path $destination 'dll') -Force
 }
 Copy-Item -LiteralPath (Join-Path $RepoDir 'packaging\native\synopsis.json') -Destination $destination -Force
+Copy-Item -LiteralPath (Join-Path $RepoDir 'packaging\native\cover.png') -Destination $destination -Force
+Copy-Item -LiteralPath (Join-Path $RepoDir 'ASSET_CREDITS.md') -Destination $destination -Force
 # Migrate only our old plugin; leave the shared BepInEx loader and all other mods intact.
 $legacy = Join-Path $GameDir 'BepInEx\plugins\BookMemoryHints\BookMemoryHints.dll'
 if (Test-Path -LiteralPath $legacy) { Remove-Item -LiteralPath $legacy }

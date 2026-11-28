@@ -1,7 +1,7 @@
 {
   "name": "Book Memory Hints Native",
   "author": "Book Memory Hints contributors",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Show mastered books' reading memories and native aspect icons in the details panel.",
   "description_long": "UI-only memory hints. Requires the official GHIRBI mod for the game's built-in DLL loader. No BepInEx required. Restart the game after enabling or disabling.",
   "tags": ["UI", "Quality of Life"]

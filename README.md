@@ -1,8 +1,10 @@
+<img src="docs/images/logo.png" alt="Book Memory Hints" width="100" align="right">
+
 # 司辰之书：书籍阅读回忆提示
 
-**0.2.0 原生加载版**：已掌握书籍的原版性相栏中显示阅读回忆；悬浮或点击回忆图标，显示本地化名称、描述，以及**原版性相图片和数值**。未掌握书籍不显示回忆。
+**0.2.1 原生加载版**：已掌握书籍的原版性相栏中显示阅读回忆；悬浮或点击回忆图标，显示本地化名称、描述，以及**原版性相图片和数值**。未掌握书籍不显示回忆。
 
-[下载最新 Release](https://github.com/bai0012/book-of-hours-memory-hints/releases/latest) · [0.2.0 安装包](https://github.com/bai0012/book-of-hours-memory-hints/releases/download/v0.2.0/BookMemoryHints-Native-0.2.0.zip)
+[下载最新 Release](https://github.com/bai0012/book-of-hours-memory-hints/releases/latest) · [0.2.1 安装包](https://github.com/bai0012/book-of-hours-memory-hints/releases/download/v0.2.1/BookMemoryHints-Native-0.2.1.zip)
 
 [查看简体中文界面示例](docs/images/preview-zh-hans.png)（包含测试书籍及回忆信息）。
 
@@ -18,7 +20,7 @@
 ## 安装
 
 1. 关闭游戏。如曾安装 0.1.0 BepInEx 版，删除游戏目录的 `BepInEx/plugins/BookMemoryHints/BookMemoryHints.dll`，避免两版同时加载。共享 BepInEx 和其他插件可以保留。
-2. 解压 `BookMemoryHints-Native-0.2.0.zip`，将里面完整的 `BookMemoryHintsNative` 文件夹放入：
+2. 解压 `BookMemoryHints-Native-0.2.1.zip`，将里面完整的 `BookMemoryHintsNative` 文件夹放入：
 
    `%USERPROFILE%\AppData\LocalLow\Weather Factory\Book of Hours\mods`
 
@@ -31,6 +33,7 @@
 mods/
   BookMemoryHintsNative/
     synopsis.json
+    cover.png
     dll/
       BookMemoryHintsNative.dll
       0Harmony.dll
@@ -38,6 +41,8 @@ mods/
 ```
 
 无需安装其他代码加载器。GHIRBI 可从游戏官方发布的 Steam Workshop 项目获取；已有 GHIRBI 的玩家直接启用即可。
+
+本版已包含 100×100 的 `cover.png`。在游戏 MOD 管理界面可通过上传按钮发布到创意工坊；首次上传生成的 `serapeum_catalogue_number.txt` 请保留，以便后续更新同一条目。
 
 ## 编译与脚本安装
 
@@ -54,8 +59,8 @@ mods/
 输出：
 
 - `src/BookMemoryHints/bin/Release/net472/BookMemoryHintsNative.dll`
-- `artifacts/BookMemoryHints-Native-0.2.0.zip`
-- `artifacts/BookMemoryHints-source-0.2.0.zip`
+- `artifacts/BookMemoryHints-Native-0.2.1.zip`
+- `artifacts/BookMemoryHints-source-0.2.1.zip`
 
 单独编译：
 
@@ -85,7 +90,7 @@ dotnet build .\src\BookMemoryHints\BookMemoryHints.csproj -c Release '-p:GameDir
 
 然后重启游戏。无需移除存档中的任何记录。脚本不删除 GHIRBI、其他 MOD 或共享加载器。
 
-日志在原版存档目录的 `Player.log` 中，搜索 `[Book Memory Hints]`。成功加载时包含 `0.2.0 enabled through the game's native DLL loader`。需要跳过效果的诊断信息时，在带有环境变量 `BOH_MEMORY_HINTS_DEBUG=1` 的进程中启动游戏。
+日志在原版存档目录的 `Player.log` 中，搜索 `[Book Memory Hints]`。成功加载时包含 `0.2.1 enabled through the game's native DLL loader`。需要跳过效果的诊断信息时，在带有环境变量 `BOH_MEMORY_HINTS_DEBUG=1` 的进程中启动游戏。
 
 ## 验证与技术资料
 
@@ -100,6 +105,6 @@ dotnet build .\src\BookMemoryHints\BookMemoryHints.csproj -c Release '-p:GameDir
 .\tools\runtime-probe.ps1
 ```
 
-探针 DLL 只能用于独立测试环境。详见 [0.2.0 原生加载及图标实现](docs/NATIVE_LOADER.md)、[验收记录](docs/VALIDATION.md)。初始版本的 [技术调查](docs/INVESTIGATION.md) 和 [实现方案](docs/IMPLEMENTATION_PLAN.md) 保留为历史依据。
+探针 DLL 只能用于独立测试环境。详见 [0.2.1 原生加载及图标实现](docs/NATIVE_LOADER.md)、[验收记录](docs/VALIDATION.md)。初始版本的 [技术调查](docs/INVESTIGATION.md) 和 [实现方案](docs/IMPLEMENTATION_PLAN.md) 保留为历史依据。
 
-源码采用 MIT 许可；游戏图片仍归原权利人所有。Harmony 许可随 DLL 附带。
+源码采用 MIT 许可；logo 采用原版“回忆：启示”图像，图像归属见 [ASSET_CREDITS.md](ASSET_CREDITS.md)。Harmony 许可随 DLL 附带。

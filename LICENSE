@@ -20,5 +20,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Game assets and assemblies are property of their respective owners and are not
-included in the distribution. Harmony remains under its own included license.
+Game assets remain property of their respective rights holders. The Book of Hours
+memory image used in packaging/native/cover.png and docs/images/logo.png is not
+covered by this MIT license; see ASSET_CREDITS.md. Game assemblies are not included.
+Harmony remains under its own included license.

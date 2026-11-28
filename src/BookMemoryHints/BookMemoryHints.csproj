@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>BookMemoryHintsNative</AssemblyName>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <CopyGameReferences>false</CopyGameReferences>
   </PropertyGroup>
   <ItemGroup>

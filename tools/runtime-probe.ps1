@@ -54,7 +54,8 @@ Copy-Item -LiteralPath $gatekeeperManifest -Destination $gatekeeperDir -Force
 & (Join-Path $PSScriptRoot 'install.ps1') -GameDir $probeDir -ModsDir $testModsDir
 $probeModDir = Join-Path $testModsDir 'BookMemoryHintsProbe'
 New-Item -ItemType Directory -Force -Path (Join-Path $probeModDir 'dll') | Out-Null
-@{name='Book Memory Hints Probe';author='Development';version='0.2.0';description='Private native UI integration probe.'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $probeModDir 'synopsis.json') -Encoding utf8
+$probeVersion = (Get-Content -LiteralPath (Join-Path $RepoDir 'packaging\native\synopsis.json') -Raw | ConvertFrom-Json).version
+@{name='Book Memory Hints Probe';author='Development';version=$probeVersion;description='Private native UI integration probe.'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $probeModDir 'synopsis.json') -Encoding utf8
 Copy-Item -LiteralPath (Join-Path $RepoDir 'tests\BookMemoryHints.RuntimeProbe\bin\Release\net472\BookMemoryHintsProbe.dll') -Destination (Join-Path $probeModDir 'dll') -Force
 Copy-Item -LiteralPath (Join-Path $RepoDir 'src\BookMemoryHints\bin\Release\net472\0Harmony.dll') -Destination (Join-Path $probeModDir 'dll') -Force
 @('BMHProbeGatekeeper','BookMemoryHintsNative','BookMemoryHintsProbe') | Set-Content -LiteralPath (Join-Path $testDataDir 'mods.txt') -Encoding utf8
