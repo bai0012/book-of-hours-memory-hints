@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>BookMemoryHintsNative</AssemblyName>
+    <Version>0.2.0</Version>
+    <CopyGameReferences>false</CopyGameReferences>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Lib.Harmony" Version="2.3.6" GeneratePathProperty="true" />
+    <Reference Include="UnityEngine.UI" HintPath="$(ManagedDir)\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(ManagedDir)\UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(ManagedDir)\UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="Unity.TextMeshPro" HintPath="$(ManagedDir)\Unity.TextMeshPro.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="ValidateLocalReferences" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(ManagedDir)\SecretHistories.Main.dll')" Text="Game assemblies missing. Pass -p:GameDir=your-game-directory." />
+  </Target>
+  <Target Name="CopyHarmonyLicense" AfterTargets="Build">
+    <Copy SourceFiles="$(PkgLib_Harmony)\LICENSE" DestinationFiles="$(TargetDir)Harmony.LICENSE" />
+  </Target>
+</Project>

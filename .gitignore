@@ -1,0 +1,16 @@
+.tools/
+investigation/
+artifacts/
+**/bin/
+**/obj/
+*.user
+.vs/
+local.props
+*.dll
+*.exe
+*.pdb
+*.zip
+*.nupkg
+*.log
+__pycache__/
+*.pyc

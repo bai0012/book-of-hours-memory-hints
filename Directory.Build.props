@@ -1,0 +1,15 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)local.props" Condition="Exists('$(MSBuildThisFileDirectory)local.props')" />
+  <PropertyGroup>
+    <GameDir Condition="'$(GameDir)' == ''">B:\SteamLibrary\steamapps\common\Book of Hours</GameDir>
+    <ManagedDir>$(GameDir)\bh_Data\Managed</ManagedDir>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <PropertyGroup>
+    <CopyGameReferences Condition="'$(CopyGameReferences)' == ''">false</CopyGameReferences>
+  </PropertyGroup>
+</Project>

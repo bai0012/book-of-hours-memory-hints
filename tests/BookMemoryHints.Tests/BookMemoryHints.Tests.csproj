@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <CopyGameReferences>true</CopyGameReferences>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/BookMemoryHints/MemoryResolver.cs" Link="MemoryResolver.cs" />
+    <Compile Include="../../src/BookMemoryHints/MemoryPreview.cs" Link="MemoryPreview.cs" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(ManagedDir)\Newtonsoft.Json.dll" Private="true" />
+  </ItemGroup>
+</Project>

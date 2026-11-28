@@ -1,0 +1,10 @@
+<Project>
+  <ItemGroup>
+    <Reference Include="SecretHistories.Main" HintPath="$(ManagedDir)\SecretHistories.Main.dll" Private="$(CopyGameReferences)" />
+    <Reference Include="SecretHistories.Enums" HintPath="$(ManagedDir)\SecretHistories.Enums.dll" Private="$(CopyGameReferences)" />
+    <Reference Include="SecretHistories.Interfaces" HintPath="$(ManagedDir)\SecretHistories.Interfaces.dll" Private="$(CopyGameReferences)" />
+    <Reference Include="SecretHistories.Constants" HintPath="$(ManagedDir)\SecretHistories.Constants.dll" Private="$(CopyGameReferences)" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedDir)\UnityEngine.CoreModule.dll" Private="$(CopyGameReferences)" />
+    <Reference Include="UnityEngine" HintPath="$(ManagedDir)\UnityEngine.dll" Private="$(CopyGameReferences)" />
+  </ItemGroup>
+</Project>
