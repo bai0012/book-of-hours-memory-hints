@@ -11,7 +11,7 @@ if (-not $SkipTests) {
     & $dotnet run --project (Join-Path $RepoDir 'tests\BookMemoryHints.Tests') -c Release "-p:GameDir=$GameDir" -- $GameDir
     if ($LASTEXITCODE -ne 0) { throw 'Memory resolver tests failed.' }
 }
-$package = Join-Path $RepoDir "artifacts\BookMemoryHints-Native-$releaseVersion"
+$package = Join-Path $RepoDir ('.tools\native-book-package-' + [guid]::NewGuid().ToString('N'))
 $modPackage = Join-Path $package 'BookMemoryHintsNative'
 New-Item -ItemType Directory -Force -Path (Join-Path $modPackage 'dll'),(Join-Path $modPackage 'docs') | Out-Null
 foreach ($name in @('BookMemoryHintsNative.dll', '0Harmony.dll', 'Harmony.LICENSE')) {
@@ -19,7 +19,7 @@ foreach ($name in @('BookMemoryHintsNative.dll', '0Harmony.dll', 'Harmony.LICENS
 }
 Copy-Item -LiteralPath (Join-Path $RepoDir 'packaging\native\synopsis.json') -Destination $modPackage -Force
 Copy-Item -LiteralPath (Join-Path $RepoDir 'packaging\native\cover.png') -Destination $modPackage -Force
-Copy-Item -LiteralPath (Join-Path $RepoDir 'README.md'),(Join-Path $RepoDir 'CHANGELOG.md'),(Join-Path $RepoDir 'LICENSE'),(Join-Path $RepoDir 'ASSET_CREDITS.md') -Destination $modPackage -Force
+Copy-Item -LiteralPath (Join-Path $RepoDir 'README.md'),(Join-Path $RepoDir 'README_EN.md'),(Join-Path $RepoDir 'CHANGELOG.md'),(Join-Path $RepoDir 'LICENSE'),(Join-Path $RepoDir 'ASSET_CREDITS.md') -Destination $modPackage -Force
 Get-ChildItem -LiteralPath (Join-Path $RepoDir 'docs') -Filter '*.md' | Copy-Item -Destination (Join-Path $modPackage 'docs') -Force
 if (Test-Path -LiteralPath (Join-Path $RepoDir 'docs\images')) {
     Copy-Item -LiteralPath (Join-Path $RepoDir 'docs\images') -Destination (Join-Path $modPackage 'docs') -Recurse -Force
@@ -29,7 +29,7 @@ Compress-Archive -Path (Join-Path $package '*') -DestinationPath $zip -Force
 Write-Host "Built package: $zip"
 $sourceStage = Join-Path $RepoDir ('.tools\source-package-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $sourceStage | Out-Null
-foreach ($name in @('README.md', 'CHANGELOG.md', 'LICENSE', 'ASSET_CREDITS.md', '.gitignore', '.gitattributes', 'Directory.Build.props', 'Directory.Build.targets', 'BookMemoryHints.sln')) {
+foreach ($name in @('README.md', 'README_EN.md', 'CHANGELOG.md', 'LICENSE', 'ASSET_CREDITS.md', '.gitignore', '.gitattributes', 'Directory.Build.props', 'Directory.Build.targets', 'BookMemoryHints.sln')) {
     Copy-Item -LiteralPath (Join-Path $RepoDir $name) -Destination $sourceStage
 }
 foreach ($folder in @('src', 'tests', 'tools', 'docs', 'packaging')) {
@@ -51,3 +51,7 @@ $allowedPrefix = [IO.Path]::GetFullPath((Join-Path $RepoDir '.tools')).TrimEnd('
 if (-not $resolvedStage.StartsWith($allowedPrefix, [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe staging cleanup path.' }
 Remove-Item -LiteralPath $resolvedStage -Recurse
 Write-Host "Built source archive: $sourceZip"
+
+$resolvedNativeStage = (Resolve-Path -LiteralPath $package).Path
+if (-not $resolvedNativeStage.StartsWith($allowedPrefix, [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe native stage cleanup path.' }
+Remove-Item -LiteralPath $resolvedNativeStage -Recurse
