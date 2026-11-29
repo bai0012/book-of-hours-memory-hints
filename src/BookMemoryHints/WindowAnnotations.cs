@@ -27,12 +27,12 @@ public sealed class WindowAnnotations : MonoBehaviour
         display = (AureateAspectsDisplay)UiBindings.PresentDisplay.GetValue(target);
         selected = stack;
         owner.Windows.Add(this);
-        // Event subscription is confined to the currently selected readable item.
-        var aspects = stack.GetAspectsDividedByQuantity(false);
-        if (!aspects.TryGetValue("readable", out int readable) || readable <= 0) return;
+        // Observe only the selected instance, including changes to its item type.
         stack.OnChanged += OnSelectedChanged;
+        var aspects = stack.GetAspectsDividedByQuantity(false);
         var definition = owner.FindElement(stack.EntityId) ?? stack.Element;
-        var rewards = owner.Resolver.Resolve(definition, aspects, stack.IsShrouded, owner.FindElement);
+        var rewards = owner.Resolver.Resolve(definition, aspects, stack.IsShrouded, owner.FindElement,
+            owner.HasDiscovered);
         if (rewards.Count == 0 || display == null) return;
         var nativeFrames = (List<AureateElementFrame>)UiBindings.DisplayedFrames.GetValue(display);
         foreach (var reward in rewards)
@@ -90,7 +90,7 @@ public sealed class WindowAnnotations : MonoBehaviour
         if (plugin == null || selected == null || selected.Defunct || window == null) yield break;
         if (!ReferenceEquals(UiBindings.CurrentDetailable.GetValue(window), selected)) yield break;
         var stack = selected;
-        plugin.Guard("Refreshing selected book", () => window.ShowDetailable(stack));
+        plugin.Guard("Refreshing selected item", () => window.ShowDetailable(stack));
     }
 
     internal void Reset()

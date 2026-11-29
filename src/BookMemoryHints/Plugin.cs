@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using HarmonyLib;
 using SecretHistories.Entities;
 using SecretHistories.Services;
@@ -12,12 +13,14 @@ public sealed class Plugin : MonoBehaviour
 {
     public const string Id = "bookofhours.bookmemoryhints";
     public const string Name = "Book Memory Hints";
-    public const string Version = "0.2.1";
+    public const string Version = "0.3.0";
     internal static Plugin? Instance;
     internal readonly HashSet<WindowAnnotations> Windows = new HashSet<WindowAnnotations>();
     internal MemoryResolver Resolver = null!;
     private Harmony? harmony;
     private readonly HashSet<string> reportedErrors = new HashSet<string>();
+    private string? discoveryKey;
+    private DiscoveryStore? discoveries;
 
     public static void Initialise()
     {
@@ -65,6 +68,34 @@ public sealed class Plugin : MonoBehaviour
             if (window != null) window.RequestRefresh();
     }
 
+    internal DiscoveryStore? CurrentDiscoveries()
+    {
+        var character = Watchman.Get<Stable>()?.Protag();
+        var meta = Watchman.Get<MetaInfo>();
+        if (character == null || character.DateTimeCreated == default
+            || character.ActiveLegacy == null || string.IsNullOrEmpty(character.ActiveLegacy.Id) || meta == null)
+            return null;
+        string key = Path.Combine(meta.PersistentDataPath, "BookMemoryHints", "discoveries",
+            DiscoveryStore.CharacterKey(character.DateTimeCreated, character.ActiveLegacy.Id) + ".json");
+        if (discoveryKey != key)
+        {
+            discoveries = new DiscoveryStore(key, message => Debug.LogWarning($"[{Name}] {message}"));
+            discoveryKey = key;
+        }
+        return discoveries;
+    }
+
+    internal bool HasDiscovered(string itemId, string memoryId) =>
+        CurrentDiscoveries()?.Contains(itemId, memoryId) == true;
+
+    internal void DiscoveriesChanged()
+    {
+        foreach (var window in new List<WindowAnnotations>(Windows))
+            if (window != null) window.RequestRefresh();
+    }
+
+    internal void ForgetDiscoveries() { discoveries = null; discoveryKey = null; }
+
     internal Element? FindElement(string id)
     {
         var compendium = Watchman.Get<Compendium>();
@@ -109,7 +140,7 @@ internal static class ShowDetailsPatch
     {
         var plugin = Plugin.Instance;
         if (plugin == null) return;
-        plugin.Guard("Displaying book memories", () =>
+        plugin.Guard("Displaying item memories", () =>
         {
             if (!(detailable is ElementStack stack) || stack.Defunct) return;
             var state = __instance.GetComponent<WindowAnnotations>()
@@ -124,7 +155,7 @@ internal static class ShowDetailsPatch
 internal static class HideDetailsPatch
 {
     private static void Postfix(AureateMasterDetailWindow __instance) =>
-        Plugin.Instance?.Guard("Hiding book memories", () =>
+        Plugin.Instance?.Guard("Hiding item memories", () =>
             __instance.GetComponent<WindowAnnotations>()?.Reset());
 }
 
@@ -152,6 +183,7 @@ internal static class ForgetServicesPatch
             foreach (var window in new List<WindowAnnotations>(plugin.Windows))
                 if (window != null) window.Reset();
             plugin.Resolver.Clear();
+            plugin.ForgetDiscoveries();
         });
     }
 }

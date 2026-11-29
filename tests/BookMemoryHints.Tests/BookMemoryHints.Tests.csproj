@@ -7,6 +7,7 @@
   <ItemGroup>
     <Compile Include="../../src/BookMemoryHints/MemoryResolver.cs" Link="MemoryResolver.cs" />
     <Compile Include="../../src/BookMemoryHints/MemoryPreview.cs" Link="MemoryPreview.cs" />
+    <Compile Include="../../src/BookMemoryHints/DiscoveryStore.cs" Link="DiscoveryStore.cs" />
     <Reference Include="Newtonsoft.Json" HintPath="$(ManagedDir)\Newtonsoft.Json.dll" Private="true" />
   </ItemGroup>
 </Project>

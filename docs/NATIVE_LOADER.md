@@ -4,6 +4,8 @@
 
 此实现自 0.2.0 引入。0.2.1 增加了“回忆：启示”项目 logo 和工坊封面，未改动下述加载及 UI 逻辑；图像来源见 [ASSET_CREDITS.md](../ASSET_CREDITS.md)。
 
+0.3.0 开发分支将同一 UI 扩展到已成功调查的家具和物品，增加只读的调查触发器观察与独立角色记录。下述“不写存档、不 Hook 配方”的说明描述 0.2.x 书籍/UI 部分；新功能的记录和 Hook 边界见 [调查回忆技术说明](INVESTIGATION_MEMORIES.md)。
+
 ## 内置加载器的真实接口
 
 安装自带 `bh_Data/StreamingAssets/MODDING_README.txt` 的 CUSTOM DLL LOADING 小节说明了 DLL 目录、命名与 `Initialise` 入口。本机反编译进一步确认：

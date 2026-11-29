@@ -97,6 +97,98 @@ internal static class Program
         elements.Clear(); resolver.Clear();
     }
 
+    private static void InvestigationFixtures()
+    {
+        var memory = Element("fixture.memory", ("memory", 1));
+        var second = Element("fixture.second", ("memory", 1));
+        var other = Element("fixture.notmemory");
+        var furniture = Element("fixture.furniture", ("considerable", 1), ("comfort", 1));
+        furniture.XTriggers["scrutiny"] = new List<MorphDetails> { Spawn(memory.Id), Spawn(other.Id) };
+        var known = new HashSet<string>();
+        IReadOnlyList<MemoryReward> Hints(Element item, AspectsDictionary? aspects = null, bool shrouded = false) =>
+            resolver.Resolve(item, aspects ?? item.Aspects, shrouded, Find,
+                (id, reward) => id == furniture.Id && known.Contains(reward));
+        Check(Hints(furniture).Count == 0 && Resolve(furniture).Count == 0, "Investigation is locked by default, including old saves");
+        known.Add(memory.Id);
+        string before = JObject.FromObject(furniture.Aspects).ToString();
+        Check(Hints(furniture).Single().Id == memory.Id, "Discovered furniture shows its actual scrutiny memory");
+        Check(Hints(furniture, shrouded: true).Count == 0, "Shrouded furniture cannot leak discoveries");
+        Check(JObject.FromObject(furniture.Aspects).ToString() == before, "Investigation display does not mutate aspects");
+        var disabled = new AspectsDictionary(furniture.Aspects) { ["considerable"] = 0 };
+        Check(Hints(furniture, disabled).Count == 0, "Dormant scrutiny on non-considerable decoration is excluded");
+        furniture.XTriggers["scrutiny"].Add(Spawn(second.Id));
+        resolver.Clear();
+        Check(Hints(furniture).Count == 1, "New rewards added by content mods remain locked until observed");
+        known.Add(second.Id);
+        Check(Hints(furniture).Count == 2, "Multiple observed investigation memories are supported");
+        furniture.XTriggers["scrutiny"].AddRange(new[] { Spawn(memory.Id, "2"), Spawn(memory.Id, "4", 50),
+            Spawn(memory.Id, "scrutiny"), new MorphDetails(memory.Id, 100, MorphEffectType.Transform, "7") });
+        furniture.XTriggers["scrutiny.intro"] = new List<MorphDetails> { Spawn(memory.Id, "99") };
+        furniture.XTriggers["dist"] = new List<MorphDetails> { Spawn(memory.Id, "99") };
+        resolver.Clear();
+        Check(Hints(furniture).Single(r => r.Id == memory.Id).Quantity == 3, "Only exact deterministic scrutiny Spawn quantities count");
+        var aspect = Element("fixture.source");
+        aspect.XTriggers["scrutiny"] = new List<MorphDetails> { Spawn(second.Id, "3") };
+        var mutated = new AspectsDictionary(furniture.Aspects) { [aspect.Id] = 1 };
+        Check(Hints(furniture, mutated).Single(r => r.Id == second.Id).Quantity == 4, "Simultaneous item and aspect scrutiny sources add their spawns");
+        mutated[aspect.Id] = 0;
+        Check(Hints(furniture, mutated).Single(r => r.Id == second.Id).Quantity == 1, "Removed aspect source does not leave a reward");
+        var book = Element("fixture.readable", ("readable", 1), ("considerable", 1), ("mystery.test", 4));
+        book.XTriggers["scrutiny"] = furniture.XTriggers["scrutiny"];
+        book.XTriggers["reading.scrutiny"] = new List<MorphDetails> { Spawn(memory.Id) };
+        Check(resolver.Resolve(book, book.Aspects, false, Find, (_, __) => true).Count == 0,
+            "Discovery never bypasses book mastery or exposes journal scrutiny");
+        var customMastery = new AspectsDictionary(book.Aspects) { ["mystery.scrutiny"] = 2, ["mastery.scrutiny"] = 2 };
+        Check(resolver.Resolve(book, customMastery, false, Find).Single().Id == memory.Id,
+            "A custom reading channel named scrutiny still follows book mastery");
+        elements.Clear(); resolver.Clear();
+    }
+
+    private static void DiscoveryPersistence()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "BookMemoryHints-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var created = new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc);
+            string key = DiscoveryStore.CharacterKey(created, "legacy");
+            Check(key == DiscoveryStore.CharacterKey(created.ToLocalTime(), "legacy"), "Persisted identity uses the same instant in local and UTC time");
+            Check(key != DiscoveryStore.CharacterKey(created.AddTicks(1), "legacy")
+                && key != DiscoveryStore.CharacterKey(created, "other"), "Different characters have separate discovery identities");
+            string path = Path.Combine(directory, key + ".json");
+            var store = new DiscoveryStore(path);
+            Check(!store.Contains("chair", "memory") && !File.Exists(path), "Fresh store creates no file or inferred old-save discoveries");
+            Check(store.Record("chair", new[] { "memory", "memory" }), "First observed reward is recorded");
+            string json = File.ReadAllText(path);
+            Check(!store.Record("chair", new[] { "memory" }) && File.ReadAllText(path) == json, "Repeated investigation does not rewrite records");
+            store.Record("chair", new[] { "second" });
+            var reloaded = new DiscoveryStore(path);
+            Check(reloaded.Contains("chair", "memory") && reloaded.Contains("chair", "second"), "Discovery survives store recreation");
+            Check(!reloaded.Contains("other-chair", "memory"), "Discovery is scoped to source definition");
+            Check(File.Exists(path + ".bak") && !Directory.GetFiles(directory, "*.tmp").Any(), "Atomic replacement preserves backup and leaves no temporary files");
+            Check(!new DiscoveryStore(Path.Combine(directory, "other.json")).Contains("chair", "memory"), "Separate character log does not inherit knowledge");
+            File.WriteAllText(path, "broken json");
+            int warnings = 0;
+            var broken = new DiscoveryStore(path, _ => warnings++);
+            Check(!broken.Contains("chair", "memory"), "Corrupt file fails closed without guessed unlocks");
+            broken.Record("chair", new[] { "memory" });
+            Check(broken.Contains("chair", "memory") && warnings == 1 && File.ReadAllText(path) == "broken json",
+                "Corrupt file is preserved while new session discoveries remain usable");
+            File.WriteAllText(path, "{\"format\":99,\"items\":{}}");
+            var future = new DiscoveryStore(path);
+            future.Record("chair", new[] { "memory" });
+            Check(File.ReadAllText(path).Contains("99"), "Future file format is never overwritten");
+            File.WriteAllText(path, "{\"format\":1,\"items\":{\"chair\":[\"memory\"],\"broken\":[99]}}");
+            Check(!new DiscoveryStore(path).Contains("chair", "memory"), "Malformed record cannot partially unlock earlier entries");
+            string blocker = Path.Combine(directory, "file-not-directory");
+            File.WriteAllText(blocker, "keep");
+            var failed = new DiscoveryStore(Path.Combine(blocker, "record.json"), _ => warnings++);
+            Check(failed.Record("chair", new[] { "memory" }) && failed.Contains("chair", "memory")
+                && File.ReadAllText(blocker) == "keep", "Write failures preserve session knowledge and unrelated files");
+        }
+        finally { Directory.Delete(directory, true); } // Only the GUID test directory created above.
+    }
+
     private static JToken? Get(JObject obj, string key) => obj.GetValue(key, StringComparison.OrdinalIgnoreCase);
 
     private static void InstalledData(string gameDir, string? save)
@@ -166,6 +258,25 @@ internal static class Program
         }
         Check(books > 0, "Installed corpus contains books");
         Console.WriteLine($"Installed corpus: {books} books, {numens} numen rewards; all unread/mastered cases passed.");
+        int investigated = 0;
+        foreach (var item in elements.Values.Where(e => MemoryResolver.SupportsScrutiny(e.Aspects)))
+        {
+            var sources = new[] { item }.Concat(item.Aspects.Where(p => p.Value > 0).Select(p => Find(p.Key)).OfType<Element>()).Distinct();
+            var expected = sources.Where(e => e.XTriggers.ContainsKey("scrutiny"))
+                .SelectMany(e => e.XTriggers["scrutiny"])
+                .Where(m => m.MorphEffect == MorphEffectType.Spawn && m.Chance == 100
+                    && int.TryParse(m.Level, out int level) && level > 0
+                    && Find(m.Id) is Element target && !target.IsAspect && !target.IsHidden && target.Aspects.AspectValue("memory") > 0)
+                .Select(m => m.Id).Distinct().OrderBy(id => id).ToArray();
+            if (expected.Length == 0) continue;
+            Check(Resolve(item).Count == 0, "Installed investigation stays locked until observed: " + item.Id);
+            var hints = resolver.Resolve(item, item.Aspects, false, Find, (id, reward) => id == item.Id && expected.Contains(reward));
+            Check(hints.Select(r => r.Id).OrderBy(id => id).SequenceEqual(expected), "Installed investigation matches actual scrutiny: " + item.Id);
+            Check(resolver.Resolve(item, item.Aspects, true, Find, (_, __) => true).Count == 0, "Installed shrouded item stays locked: " + item.Id);
+            investigated++;
+        }
+        Check(investigated > 500, "Installed corpus exercises furniture, items and consumables");
+        Console.WriteLine($"Installed corpus: {investigated} considerable items with deterministic memory spawns; discovery gates passed.");
         if (save != null)
         {
             // Only File.ReadAllText; never launch the game or write to this save.
@@ -196,6 +307,8 @@ internal static class Program
         try
         {
             Fixtures();
+            InvestigationFixtures();
+            DiscoveryPersistence();
             if (args.Length > 0) InstalledData(args[0], args.Length > 1 ? args[1] : null);
             Console.WriteLine($"PASS: {assertions} assertions, using actual game model assemblies.");
             return 0;

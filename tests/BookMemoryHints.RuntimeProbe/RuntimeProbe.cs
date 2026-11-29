@@ -6,10 +6,12 @@ using System.IO;
 using System.Linq;
 using HarmonyLib;
 using SecretHistories.Core;
+using SecretHistories.Commands;
 using SecretHistories.Entities;
 using SecretHistories.Enums;
 using SecretHistories.Logic;
 using SecretHistories.Services;
+using SecretHistories.Spheres;
 using SecretHistories.UI;
 using SecretHistories.UI.Aspects;
 using TMPro;
@@ -35,6 +37,8 @@ public sealed class RuntimeProbe : MonoBehaviour
     private int checks;
     private ElementStack? selectedStack;
     private string memoryId = "";
+    private ElementStack? investigatedStack;
+    private string investigatedMemoryId = "";
     private void Awake()
     {
         // UI-only scene loading bypasses the game's new/load flow. Keep its error scene from
@@ -126,6 +130,7 @@ public sealed class RuntimeProbe : MonoBehaviour
         yield return null;
         try { Execute(window!, compendium); }
         catch (Exception error) { File.AppendAllText(Output, "FAIL " + error + "\n"); Application.Quit(1); yield break; }
+        yield return InvestigationChecks(window!, compendium);
         yield return new WaitForSecondsRealtime(1);
         // Capture the Chinese layout before native language changes can start screen fades.
         SavePreview(window!);
@@ -157,6 +162,12 @@ public sealed class RuntimeProbe : MonoBehaviour
                 "culture event refreshes native preview from current compendium");
             File.AppendAllText(Output, "English memory label: " + english.Label + "\n");
             frame.OnPointerExit(new PointerEventData(EventSystem.current));
+            window.ShowDetailable(investigatedStack!);
+            Frames(window).Single(f => f.ElementId == investigatedMemoryId).OnPointerEnter(new PointerEventData(EventSystem.current));
+            Check(((TMP_Text)AccessTools.Field(typeof(AureateMasterDetailWindow), "aspectDetailLabel").GetValue(window)).text
+                == Watchman.Get<Compendium>().GetEntityById<Element>(investigatedMemoryId).Label,
+                "investigation memory preview follows English culture without losing discovery");
+            window.ShowDetailable(selectedStack!);
             Watchman.Get<Concursum>().SetNewCulture(Watchman.Get<Compendium>().GetEntityById<Culture>("zh-hans"));
         }
         catch (Exception error) { File.AppendAllText(Output, "FAIL " + error + "\n"); Application.Quit(1); yield break; }
@@ -168,9 +179,25 @@ public sealed class RuntimeProbe : MonoBehaviour
             Check(((TMP_Text)AccessTools.Field(typeof(AureateMasterDetailWindow), "aspectDetailLabel").GetValue(window)).text == chinese.Label,
                 "switching language back refreshes preview");
             File.AppendAllText(Output, "Chinese memory label: " + chinese.Label + "\n");
+            window.ShowDetailable(investigatedStack!);
+            Frames(window).Single(f => f.ElementId == investigatedMemoryId).OnPointerEnter(new PointerEventData(EventSystem.current));
+            Check(((TMP_Text)AccessTools.Field(typeof(AureateMasterDetailWindow), "aspectDetailLabel").GetValue(window)).text
+                == Watchman.Get<Compendium>().GetEntityById<Element>(investigatedMemoryId).Label,
+                "investigation memory preview follows Chinese culture without losing discovery");
         }
         catch (Exception error) { File.AppendAllText(Output, "FAIL " + error + "\n"); Application.Quit(1); yield break; }
         yield return new WaitForSecondsRealtime(1);
+        try
+        {
+            var expectedAspects = investigatedStack!.GetAspectsDividedByQuantity(false)
+                .Where(p => !compendium.GetEntityById<Element>(p.Key).IsHidden).Select(p => p.Key)
+                .Concat(new[] { investigatedMemoryId }).OrderBy(id => id).ToArray();
+            var display = (AureateAspectsDisplay)AccessTools.Field(typeof(AureateMasterDetailWindow), "aspectsPresentDisplay").GetValue(window);
+            Check(display.GetComponentsInChildren<AureateElementFrame>().Select(f => f.ElementId).OrderBy(id => id).SequenceEqual(expectedAspects),
+                "settled furniture UI contains only its own aspects and unlocked memory");
+            SavePreview(window!, "probe-investigation-preview.png");
+        }
+        catch (Exception error) { File.AppendAllText(Output, "FAIL " + error + "\n"); Application.Quit(1); yield break; }
         yield return new WaitForSecondsRealtime(2);
         File.AppendAllText(Output, $"COMPLETE {checks} runtime checks\n");
         Application.Quit(0);
@@ -240,7 +267,98 @@ public sealed class RuntimeProbe : MonoBehaviour
         return (List<AureateElementFrame>)AccessTools.Field(typeof(AureateAspectsDisplay), "currentlyDisplayed").GetValue(display);
     }
 
-    private void SavePreview(AureateMasterDetailWindow window)
+    private IEnumerator InvestigationChecks(AureateMasterDetailWindow window, Compendium compendium)
+    {
+        ProbeOutputSphere? output = null;
+        ElementStack? chair = null;
+        string chairMemory = "";
+        Character? character = null;
+        DateTime created = DateTime.UtcNow;
+        try
+        {
+            var stable = Watchman.Get<Stable>();
+            if (stable == null) { stable = new GameObject("ProbeStable").AddComponent<Stable>(); Watchman.Register(stable); }
+            character = new GameObject("ProbeCharacter").AddComponent<Character>();
+            character.ActiveLegacy = compendium.GetEntitiesAsList<Legacy>().First();
+            character.SetCreatedAtTime(created);
+            AccessTools.Field(typeof(Stable), "_protagonist").SetValue(stable, character);
+            output = new GameObject("ProbeOutput").AddComponent<ProbeOutputSphere>();
+            chair = output.CreateStack("armchair.grail");
+            chairMemory = chair.Element.XTriggers["scrutiny"].Single(m => m.MorphEffect == MorphEffectType.Spawn).Id;
+            investigatedStack = chair;
+            investigatedMemoryId = chairMemory;
+            window.ShowDetailable(chair);
+            Check(!Frames(window).Any(f => f.ElementId == chairMemory), "uninvestigated furniture stays locked");
+            output.IncreaseElement(chairMemory, 1);
+            window.ShowDetailable(chair);
+            Check(!Frames(window).Any(f => f.ElementId == chairMemory), "acquiring a memory outside scrutiny does not unlock furniture");
+            new ElementStackXTriggerCommand(new AspectsDictionary { ["dist"] = 1 }, output).ExecuteOn(chair);
+            window.ShowDetailable(chair);
+            Check(!Frames(window).Any(f => f.ElementId == chairMemory), "non-scrutiny effects do not unlock furniture");
+            output.SuppressSpawns = true;
+            new ElementStackXTriggerCommand(new AspectsDictionary { ["scrutiny"] = 1 }, output).ExecuteOn(chair);
+            window.ShowDetailable(chair);
+            Check(!Frames(window).Any(f => f.ElementId == chairMemory), "scrutiny without an actual new memory stays locked");
+            output.SuppressSpawns = false;
+            string before = string.Join(";", chair.GetAspectsDividedByQuantity(false).OrderBy(p => p.Key));
+            new ElementStackXTriggerCommand(new AspectsDictionary { ["scrutiny"] = 1 }, output).ExecuteOn(chair);
+            Check(before == string.Join(";", chair.GetAspectsDividedByQuantity(false).OrderBy(p => p.Key))
+                && !chair.Mutations.ContainsKey(chairMemory), "discovery adds no item aspects or mutations");
+        }
+        catch (Exception error) { File.AppendAllText(Output, "FAIL investigation " + error + "\n"); Application.Quit(1); yield break; }
+        yield return null;
+        yield return null;
+        try
+        {
+            Check(Frames(window).Count(f => f.ElementId == chairMemory) == 1, "successful scrutiny refreshes selected furniture without reselection");
+            var frame = Frames(window).Single(f => f.ElementId == chairMemory);
+            frame.OnPointerEnter(new PointerEventData(EventSystem.current));
+            var memory = compendium.GetEntityById<Element>(chairMemory);
+            Check(((TMP_Text)AccessTools.Field(typeof(AureateMasterDetailWindow), "aspectDetailLabel").GetValue(window)).text == memory.Label
+                && window.GetComponentInChildren<BookMemoryHints.MemoryAspectRow>() != null,
+                "furniture memory uses native localized preview and aspect icons");
+            var key = BookMemoryHints.DiscoveryStore.CharacterKey(created, character!.ActiveLegacy.Id);
+            string path = Path.Combine(Watchman.Get<MetaInfo>().PersistentDataPath, "BookMemoryHints", "discoveries", key + ".json");
+            string json = File.ReadAllText(path);
+            new ElementStackXTriggerCommand(new AspectsDictionary { ["scrutiny"] = 1 }, output!).ExecuteOn(chair!);
+            Check(File.ReadAllText(path) == json, "repeated scrutiny does not rewrite discovered rewards");
+            window.ShowDetailable(output!.CreateStack(chair!.EntityId));
+            Check(Frames(window).Count(f => f.ElementId == chairMemory) == 1, "other instances of investigated furniture share knowledge");
+            var candle = output.CreateStack("candle.aglaophotis");
+            string candleMemory = candle.Element.XTriggers["scrutiny"].Single(m => m.MorphEffect == MorphEffectType.Spawn).Id;
+            window.ShowDetailable(candle);
+            Check(!Frames(window).Any(f => f.ElementId == candleMemory), "different item types remain locked");
+            new ElementStackXTriggerCommand(new AspectsDictionary { ["scrutiny"] = 1 }, output).ExecuteOn(candle);
+            window.ShowDetailable(candle);
+            Check(Frames(window).Count(f => f.ElementId == candleMemory) == 1, "consumable scrutiny memories also unlock");
+            var canvas = output.CreateStack("canvas");
+            string canvasMemory = canvas.Element.XTriggers["scrutiny"].Single(m => m.MorphEffect == MorphEffectType.Spawn).Id;
+            canvas.IsShrouded = true;
+            new ElementStackXTriggerCommand(new AspectsDictionary { ["scrutiny"] = 1 }, output).ExecuteOn(canvas);
+            canvas.IsShrouded = false;
+            window.ShowDetailable(canvas);
+            Check(!Frames(window).Any(f => f.ElementId == canvasMemory), "shrouded investigation does not record hidden objects");
+            character.SetCreatedAtTime(created.AddTicks(1));
+            window.ShowDetailable(chair);
+            Check(!Frames(window).Any(f => f.ElementId == chairMemory), "new character cannot inherit previous investigation knowledge");
+            character.SetCreatedAtTime(created);
+            character.Name = "Renamed librarian";
+            var plugin = FindObjectOfType<BookMemoryHints.Plugin>();
+            AccessTools.Method(typeof(BookMemoryHints.Plugin), "ForgetDiscoveries").Invoke(plugin, null);
+            window.ShowDetailable(chair);
+            Check(Frames(window).Count(f => f.ElementId == chairMemory) == 1, "renaming and reloading discovery file retain character knowledge");
+            AccessTools.Method(typeof(BookMemoryHints.Plugin), "Invalidate").Invoke(plugin, null);
+            window.ShowDetailable(chair);
+            Check(Frames(window).Count(f => f.ElementId == chairMemory) == 1, "content cache invalidation preserves discoveries");
+            frame = Frames(window).Single(f => f.ElementId == chairMemory);
+            window.ShowDetailable(selectedStack!);
+            Check(!frame.gameObject.activeSelf && !Frames(window).Any(f => f.ElementId == chairMemory), "switching back to a book clears furniture annotations");
+            Frames(window).Single(f => f.ElementId == memoryId).OnPointerEnter(new PointerEventData(EventSystem.current));
+        }
+        catch (Exception error) { File.AppendAllText(Output, "FAIL investigation " + error + "\n"); Application.Quit(1); }
+    }
+
+    private void SavePreview(AureateMasterDetailWindow window, string fileName = "probe-preview.png")
     {
         // Hidden Windows players may return a black screen capture. Render the real canvas
         // explicitly to a texture; this does not depend on foreground-window repainting.
@@ -251,7 +369,15 @@ public sealed class RuntimeProbe : MonoBehaviour
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = new Color(0.11f, 0.10f, 0.08f);
         camera.orthographic = true;
-        var texture = new RenderTexture(Screen.width, Screen.height, 24);
+        bool focused = fileName == "probe-investigation-preview.png";
+        var windowRect = (RectTransform)window.transform;
+        Vector2 oldMin = windowRect.anchorMin, oldMax = windowRect.anchorMax, oldPivot = windowRect.pivot, oldPosition = windowRect.anchoredPosition;
+        if (focused)
+        {
+            windowRect.anchorMin = windowRect.anchorMax = windowRect.pivot = new Vector2(0, 1);
+            windowRect.anchoredPosition = new Vector2(50, -40);
+        }
+        var texture = new RenderTexture(focused ? 700 : Screen.width, focused ? 500 : Screen.height, 24);
         camera.targetTexture = texture;
         foreach (var child in canvas.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = 31;
         canvas.renderMode = RenderMode.ScreenSpaceCamera;
@@ -264,11 +390,46 @@ public sealed class RuntimeProbe : MonoBehaviour
         var image = new Texture2D(texture.width, texture.height, TextureFormat.RGB24, false);
         image.ReadPixels(new Rect(0, 0, texture.width, texture.height), 0, 0);
         image.Apply();
-        File.WriteAllBytes(Path.Combine(GameRoot, "probe-preview.png"), image.EncodeToPNG());
+        File.WriteAllBytes(Path.Combine(GameRoot, fileName), image.EncodeToPNG());
         RenderTexture.active = previous;
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.worldCamera = null;
         camera.targetTexture = null;
+        windowRect.anchorMin = oldMin; windowRect.anchorMax = oldMax; windowRect.pivot = oldPivot; windowRect.anchoredPosition = oldPosition;
         Destroy(texture); Destroy(image); Destroy(camera.gameObject);
     }
+}
+
+// A bounded output double: run the actual game's XTrigger command, Spawn dispatch,
+// self-transform and production Harmony hooks without creating world manifestations.
+// Only this development assembly uses these classes; no production logic is patched.
+public sealed class ProbeOutputSphere : Sphere
+{
+    public bool SuppressSpawns;
+    public override SphereCategory SphereCategory => SphereCategory.SituationStorage;
+    public override void Awake() { }
+    public override void OnDestroy() { }
+    public ElementStack CreateStack(string id, int quantity = 1)
+    {
+        var stack = new ElementStack("probe-" + Guid.NewGuid().ToString("N"), Watchman.Get<Compendium>().GetEntityById<Element>(id),
+            quantity, Timeshadow.CreateTimelessShadow(), Context.Unknown());
+        var token = new GameObject("ProbeToken").AddComponent<ProbeToken>();
+        token.Sphere = this;
+        AccessTools.Field(typeof(Token), "_payload").SetValue(token, stack);
+        stack.SetToken(token);
+        ((List<Token>)AccessTools.Field(typeof(Sphere), "_allTokens").GetValue(this)).Add(token);
+        return stack;
+    }
+    public override int IncreaseElement(string elementId, int quantityChange)
+    {
+        if (SuppressSpawns) return 0;
+        CreateStack(elementId, quantityChange);
+        return quantityChange;
+    }
+}
+
+public sealed class ProbeToken : Token
+{
+    public override void Awake() { }
+    public override OccupiesSpaceAs OccupiesSpaceAs() => default;
 }

@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>BookMemoryHintsNative</AssemblyName>
-    <Version>0.2.1</Version>
+    <Version>0.3.0</Version>
     <CopyGameReferences>false</CopyGameReferences>
   </PropertyGroup>
   <ItemGroup>
@@ -12,6 +12,7 @@
     <Reference Include="UnityEngine.UIModule" HintPath="$(ManagedDir)\UnityEngine.UIModule.dll" Private="false" />
     <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(ManagedDir)\UnityEngine.TextRenderingModule.dll" Private="false" />
     <Reference Include="Unity.TextMeshPro" HintPath="$(ManagedDir)\Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(ManagedDir)\Newtonsoft.Json.dll" Private="false" />
   </ItemGroup>
   <Target Name="ValidateLocalReferences" BeforeTargets="ResolveReferences">
     <Error Condition="!Exists('$(ManagedDir)\SecretHistories.Main.dll')" Text="Game assemblies missing. Pass -p:GameDir=your-game-directory." />
