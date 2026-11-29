@@ -1,5 +1,14 @@
 # 更新记录
 
+## Aspect Intersection Filter 0.1.1 — 2026-11-29
+
+- 修复实际中键点击原生性相图标不触发：图片子 Button 接收事件，增加该入口并保留父框入口。
+- 移除条件栏与新增 Canvas，只保留物品金色边框。
+- 防止原生转发的性相/物品/交互控件点击被误认为空白点击。
+- 原生探针从实际 Artwork 经 Unity 事件层级分发，替代直接调用父框方法；83 项逻辑与 33 项原生检查通过。
+
+English: fix middle-click routing through native aspect child Buttons; remove the condition bar; guard forwarded interactive clicks from clearing. Tests now dispatch from native artwork through Unity event hierarchy.
+
 ## Aspect Intersection Filter 0.1.0（开发版）— 2026-11-29
 
 - 新独立分支 `feature/aspect-intersection-filter`，原生管理器加载，依赖官方 GHIRBI。

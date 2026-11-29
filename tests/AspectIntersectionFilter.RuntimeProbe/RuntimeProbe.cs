@@ -112,6 +112,8 @@ public sealed class AspectProbe : MonoBehaviour
         var second = Watchman.Get<PrefabFactory>().CreateLocallyFromFolder<AureateElementFrame>(canvas.transform, "AspectsDisplay");
         second.transform.localPosition = new Vector3(80, 330, 0);
         second.PopulateDisplay(compendium.GetEntityById<Element>("tool"), 1); second.SetSpacerVisibility(false);
+        yield return null;
+        DumpPointerRoute(clicked);
         var background = Watchman.Get<CameraDragRect>();
         Check(background != null && background!.GetComponent<BackgroundCancel>() != null, "real camera background receives owned empty-click handler");
         var image = Art(both);
@@ -127,14 +129,21 @@ public sealed class AspectProbe : MonoBehaviour
         Check(!Marked(hidden), "shrouded item is not revealed");
         Check(image.material == originalMaterial && image.color == originalColor, "original artwork material and colour unchanged");
         Check(Art(both).GetComponentsInChildren<ArtworkOutline>().All(o => !o.GetComponent<AspectBorder>().raycastTarget), "owned outline never intercepts item clicks");
-        var status = FindObjectOfType<FilterBar>();
-        Check(status != null && status.GetComponentsInChildren<AureateElementFrame>().Count(f => f.ElementId == "forge" || f.ElementId == "tool") == 2,
-            "filter status uses native aspect prefabs, no duplicates");
+        Check(GameObject.Find("Aspect filter status") == null, "filter adds no condition bar or extra panel");
+        var icon = ((Image)AccessTools.Field(typeof(ElementFrame), "aspectImage").GetValue(second)).gameObject;
+        Check(ExecuteEvents.GetEventHandler<IPointerClickHandler>(icon).GetComponent<Button>() != null,
+            "real native icon route targets child Button rather than parent ElementFrame");
         second.OnPointerEnter(new PointerEventData(EventSystem.current));
         Check(!(bool)AccessTools.Field(typeof(AureateElementFrame), "cyclingPulse").GetValue(second), "active filter keeps native tooltip without repeating single-aspect pulses");
         second.OnPointerExit(new PointerEventData(EventSystem.current));
         Click(second, PointerEventData.InputButton.Left); Click(second, PointerEventData.InputButton.Right); Click(second, dragging: true);
         Check(Selection.Count == 2, "left/right and dragging icons do not toggle criteria");
+        new GameObject("Forwarded click catcher").AddComponent<ClickCatcher>().OnPointerClick(new PointerEventData(EventSystem.current)
+            { button = PointerEventData.InputButton.Left, pointerPressRaycast = new RaycastResult { gameObject = icon } });
+        Check(Selection.Count == 2, "forwarded aspect click is not mistaken for empty-space cancel");
+        var unrelated = new GameObject("Unrelated native button").AddComponent<Button>();
+        unrelated.OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Middle });
+        Check(Selection.Count == 2, "middle-click unrelated buttons leaves filter unchanged");
         ((ElementStack)neither.Payload).SetMutation("forge", 1, false);
         ((ElementStack)neither.Payload).SetMutation("tool", 1, false);
         yield return null; yield return null;
@@ -157,11 +166,11 @@ public sealed class AspectProbe : MonoBehaviour
         Destroy(added.gameObject);
         Watchman.Get<Concursum>().SetNewCulture(compendium.GetEntityById<Culture>("en"));
         yield return new WaitForSecondsRealtime(2);
-        Check(Selection.Count == 2 && FindObjectOfType<FilterBar>().GetComponentInChildren<TMP_Text>().text.Contains("ALL aspects"), "English language refresh preserves criteria");
+        Check(Selection.Count == 2 && Marked(both) && !Marked(forge), "English language refresh preserves intersection");
         SavePreview(canvas, "aspect-filter-preview-en.png");
         Watchman.Get<Concursum>().SetNewCulture(Watchman.Get<Compendium>().GetEntityById<Culture>("zh-hans"));
         yield return new WaitForSecondsRealtime(2);
-        Check(Selection.Count == 2 && FindObjectOfType<FilterBar>().GetComponentInChildren<TMP_Text>().text.Contains("同时"), "Chinese status and native icons refresh");
+        Check(Selection.Count == 2 && Marked(both) && !Marked(forge), "Chinese language refresh preserves intersection");
         title.font = Font(); title.text = "铸 + 工具：同时满足所有条件";
         SavePreview(canvas, "aspect-filter-preview-zh.png");
         new GameObject("Blank panel probe").AddComponent<ClickCatcher>().OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Right });
@@ -170,7 +179,7 @@ public sealed class AspectProbe : MonoBehaviour
         background!.GetComponent<BackgroundCancel>().OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left });
         Check(Selection.Count == 0 && !Marked(both) && !Marked(book), "left-click real empty background clears markers synchronously");
         yield return null;
-        Check(FindObjectOfType<FilterBar>() == null, "empty-click clears filter status too");
+        Check(GameObject.Find("Aspect filter status") == null, "clear leaves no extra panel");
         Click(clicked); yield return null; yield return null;
         new GameObject("Blank panel probe").AddComponent<ClickCatcher>().OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left });
         Check(Selection.Count == 0 && !Marked(both), "native blank UI backdrop also clears");
@@ -182,7 +191,7 @@ public sealed class AspectProbe : MonoBehaviour
         Click(clicked); yield return null; yield return null;
         Destroy(FindObjectOfType<Plugin>().gameObject);
         yield return null; yield return null;
-        Check(!Marked(both) && FindObjectOfType<FilterBar>() == null && background!.GetComponent<BackgroundCancel>() == null, "unload removes own components and graphics");
+        Check(!Marked(both) && background!.GetComponent<BackgroundCancel>() == null, "unload removes own components and graphics");
         Check(image.material == originalMaterial && image.color == originalColor, "native visual state survives filter unload");
         File.AppendAllText(Output, $"COMPLETE {checks} runtime checks\n");
         Application.Quit(0);
@@ -192,6 +201,26 @@ public sealed class AspectProbe : MonoBehaviour
     {
         var culture = Watchman.Get<Compendium>().GetEntityById<Culture>(Watchman.Get<Config>().GetConfigValue("Culture"));
         return Watchman.Get<LanguageManager>().GetFont(LanguageManager.eFontStyle.BodyText, culture.FontScript);
+    }
+
+    private void DumpPointerRoute(ElementFrame frame)
+    {
+        foreach (var es in Resources.FindObjectsOfTypeAll<EventSystem>())
+        {
+            File.AppendAllText(Output, $"INPUT system={es.name} active={es.isActiveAndEnabled} current={es.currentInputModule?.GetType().FullName}\n");
+            foreach (var module in es.GetComponents<BaseInputModule>())
+            {
+                File.AppendAllText(Output, $"INPUT module={module.GetType().FullName} enabled={module.isActiveAndEnabled}\n");
+                foreach (string name in new[] { "leftClick", "rightClick", "middleClick", "point", "actionsAsset" })
+                {
+                    var value = module.GetType().GetProperty(name)?.GetValue(module, null);
+                    var action = value?.GetType().GetProperty("action")?.GetValue(value, null);
+                    File.AppendAllText(Output, $"INPUT {name}={value} action={action} enabled={action?.GetType().GetProperty("enabled")?.GetValue(action, null)}\n");
+                }
+            }
+        }
+        foreach (var t in frame.GetComponentsInChildren<Transform>(true))
+            File.AppendAllText(Output, $"FRAME {t.name} active={t.gameObject.activeInHierarchy} components={string.Join(",", t.GetComponents<Component>().Select(c => c?.GetType().FullName))} raycast={t.GetComponent<Graphic>()?.raycastTarget} handler={ExecuteEvents.GetEventHandler<IPointerClickHandler>(t.gameObject)?.name}\n");
     }
     private static TMP_Text Label(Transform parent, string text, Vector2 pos, int size)
     {
@@ -206,8 +235,15 @@ public sealed class AspectProbe : MonoBehaviour
     private static Image Art(Token token) => (Image)AccessTools.Field(token.GetManifestation() is BookManifestation ? typeof(BookManifestation) : token.GetManifestation() is PhysicalManifestation ? typeof(PhysicalManifestation) : typeof(CardManifestation),
         token.GetManifestation() is BookManifestation ? "frontCoverImage" : "artwork").GetValue(token.GetManifestation());
     private static bool Marked(Token token) => token.GetComponentsInChildren<ArtworkOutline>(true).Any(o => o.gameObject.activeSelf);
-    private static void Click(ElementFrame frame, PointerEventData.InputButton button = PointerEventData.InputButton.Middle, bool dragging = false) =>
-        frame.OnPointerClick(new PointerEventData(EventSystem.current) { button = button, dragging = dragging });
+    private static void Click(ElementFrame frame, PointerEventData.InputButton button = PointerEventData.InputButton.Middle, bool dragging = false)
+    {
+        var icon = ((Image)AccessTools.Field(typeof(ElementFrame), "aspectImage").GetValue(frame)).gameObject;
+        var hit = new RaycastResult { gameObject = icon };
+        // Use Unity's hierarchy dispatch from the actual raycast artwork, not a direct
+        // call to frame.OnPointerClick, which bypasses the native child Button.
+        ExecuteEvents.ExecuteHierarchy(icon, new PointerEventData(EventSystem.current)
+            { button = button, dragging = dragging, pointerPressRaycast = hit, pointerCurrentRaycast = hit }, ExecuteEvents.pointerClickHandler);
+    }
 
     private void SavePreview(Canvas fixture, string name)
     {
@@ -216,7 +252,7 @@ public sealed class AspectProbe : MonoBehaviour
         camera.cullingMask = 1 << 31; camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = new Color(0.11f, 0.10f, 0.08f); camera.orthographic = true;
         var texture = new RenderTexture(1920, 1080, 24); camera.targetTexture = texture;
-        var canvases = new[] { fixture, FindObjectOfType<FilterBar>().GetComponentInParent<Canvas>() };
+        var canvases = new[] { fixture };
         foreach (var canvas in canvases)
         {
             foreach (var child in canvas.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = 31;

@@ -6,7 +6,7 @@
 | [`feature/consider-memory-hints`](https://github.com/bai0012/book-of-hours-memory-hints/tree/feature/consider-memory-hints) | Book Memory Hints：另加首次成功调查后的家具/物品详情提示 / Adds discovered investigation hints | [0.3.0 · 预发布 / Pre-release](https://github.com/bai0012/book-of-hours-memory-hints/releases/tag/v0.3.0) | [BookMemoryHints-Native-0.3.0.zip](https://github.com/bai0012/book-of-hours-memory-hints/releases/download/v0.3.0/BookMemoryHints-Native-0.3.0.zip) |
 | [`feature/memory-source-highlights`](https://github.com/bai0012/book-of-hours-memory-hints/tree/feature/memory-source-highlights) | 独立 Memory Source Highlights：回忆槽点击与全局教诲中键高亮 / Slot and global Lesson shortcut | [0.1.1 · 预发布 / Pre-release](https://github.com/bai0012/book-of-hours-memory-hints/releases/tag/memory-source-highlights-v0.1.1) | [MemorySourceHighlights-Native-0.1.1.zip](https://github.com/bai0012/book-of-hours-memory-hints/releases/download/memory-source-highlights-v0.1.1/MemorySourceHighlights-Native-0.1.1.zip) |
 
-新增开发分支 [`feature/aspect-intersection-filter`](https://github.com/bai0012/book-of-hours-memory-hints/tree/feature/aspect-intersection-filter)：独立 **Aspect Intersection Filter 0.1.0**，中键性相图标叠加 AND 条件，左键空白清除；尚无独立 Release。详见该分支 README 与 [实现文档](aspect-intersection-filter.md)。
+新增开发分支 [`feature/aspect-intersection-filter`](https://github.com/bai0012/book-of-hours-memory-hints/tree/feature/aspect-intersection-filter)：独立 **Aspect Intersection Filter 0.1.1**，中键性相图标叠加 AND 条件，左键空白清除；尚无独立 Release。详见该分支 README 与 [实现文档](aspect-intersection-filter.md)。
 
 上表为已发布产品；本分支另含第四个开发产品。各分支 README 介绍各自主要产品；预发布与开发版本仍需完整实际游玩和第三方组合确认。
 
@@ -27,6 +27,6 @@ Choose **one** Book Memory Hints version: 0.2.2 for book-only detail hints, or t
 
 Memory Source Highlights is a separate mod for highlighting existing memories and their known sources. It has its own folder and may run alone or alongside Book Memory Hints. Detail icons and source highlighting are separate features.
 
-The fourth branch, `feature/aspect-intersection-filter`, develops **Aspect Intersection Filter 0.1.0**, an independent middle-click AND filter for actual item aspects. It uses its own `AspectIntersectionFilterNative` folder and has no independent Release yet. It can coexist with the other mods.
+The fourth branch, `feature/aspect-intersection-filter`, develops **Aspect Intersection Filter 0.1.1**, an independent middle-click AND filter for actual item aspects. It uses its own `AspectIntersectionFilterNative` folder and has no independent Release yet. It can coexist with the other mods.
 
 Players need the **Native ZIP**. Source ZIPs are for developers. Every release includes a native package, source matching the tag, and SHA-256 checksums. The two feature releases are marked pre-release; `/releases/latest` remains the stable book-only release.

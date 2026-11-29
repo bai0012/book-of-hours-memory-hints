@@ -19,14 +19,13 @@ public sealed class Plugin : MonoBehaviour
 {
     public const string Id = "bookofhours.aspectintersectionfilter";
     public const string Name = "Aspect Intersection Filter";
-    public const string Version = "0.1.0";
+    public const string Version = "0.1.1";
     internal static Plugin? Instance;
     internal readonly AspectSelection Selection = new AspectSelection();
     private readonly HashSet<ElementStack> observed = new HashSet<ElementStack>();
     private readonly Dictionary<UnityEngine.UI.Image, ArtworkOutline> outlines = new Dictionary<UnityEngine.UI.Image, ArtworkOutline>();
     private readonly HashSet<BackgroundCancel> backgrounds = new HashSet<BackgroundCancel>();
     private readonly HashSet<string> warnings = new HashSet<string>();
-    private FilterBar? bar;
     private Coroutine? pending;
     private Harmony? harmony;
     private bool debug;
@@ -112,7 +111,6 @@ public sealed class Plugin : MonoBehaviour
 
     internal void InvalidateContent()
     {
-        if (bar != null) bar.Invalidate();
         RequestRefresh();
     }
 
@@ -158,8 +156,6 @@ public sealed class Plugin : MonoBehaviour
         }
         foreach (var image in desired)
             if (!outlines.ContainsKey(image)) outlines.Add(image, ArtworkOutline.Create(image));
-        if (bar == null) bar = FilterBar.Create();
-        bar.Show(Selection.Ids, count);
         if (debug) Debug.Log($"[{Name}] {Selection.Count} criteria, {count} matches, {outlines.Count} artwork outlines.");
     }
 
@@ -174,8 +170,6 @@ public sealed class Plugin : MonoBehaviour
         observed.Clear();
         foreach (var outline in outlines.Values) if (outline != null) outline.Remove();
         outlines.Clear();
-        if (bar != null) bar.Remove();
-        bar = null;
     }
 
     private void OnDisable() => Clear();
@@ -196,6 +190,13 @@ public sealed class BackgroundCancel : MonoBehaviour, IPointerClickHandler
     internal static void Handle(PointerEventData eventData)
     {
         if (eventData != null && !eventData.dragging && eventData.button == PointerEventData.InputButton.Left)
+        {
+            // PassthroughClick can forward an interactive child's click to a blank catcher.
+            var target = eventData.pointerPressRaycast.gameObject ?? eventData.pointerCurrentRaycast.gameObject;
+            if (target != null && (target.GetComponentInParent<ElementFrame>() != null
+                || target.GetComponentInParent<Token>() != null
+                || target.GetComponentInParent<UnityEngine.UI.Selectable>() != null)) return;
             Plugin.Instance?.Clear();
+        }
     }
 }

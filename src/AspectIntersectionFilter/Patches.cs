@@ -16,11 +16,27 @@ namespace AspectIntersectionFilter;
 internal static class AspectClickPatch
 {
     private static bool Prefix(ElementFrame __instance, PointerEventData eventData)
+        => Handle(__instance, eventData);
+
+    internal static bool Handle(ElementFrame frame, PointerEventData eventData)
     {
         if (eventData == null || eventData.dragging || eventData.button != PointerEventData.InputButton.Middle) return true;
         bool handled = false;
-        Plugin.Instance?.Guard("Toggling aspect", () => handled = Plugin.Instance.Toggle(__instance, eventData));
+        Plugin.Instance?.Guard("Toggling aspect", () => handled = Plugin.Instance.Toggle(frame, eventData));
         return !handled;
+    }
+}
+
+// The native artwork sits under a Button. ExecuteEvents chooses that child as the
+// click receiver, so a patch on ElementFrame alone never sees real icon clicks.
+[HarmonyPatch(typeof(Button), nameof(Button.OnPointerClick))]
+internal static class AspectButtonClickPatch
+{
+    private static bool Prefix(Button __instance, PointerEventData eventData)
+    {
+        if (eventData == null || eventData.dragging || eventData.button != PointerEventData.InputButton.Middle) return true;
+        var frame = __instance.GetComponentInParent<ElementFrame>();
+        return frame == null || AspectClickPatch.Handle(frame, eventData);
     }
 }
 
