@@ -1,21 +1,7 @@
-# 更新记录
+# 本分支更新记录 / Branch changelog
 
-## 0.2.1 — 2026-11-28
+本分支主要发布独立 Memory Source Highlights。完整更新见 [高亮 MOD 更新记录](docs/MEMORY_SOURCE_HIGHLIGHTS_CHANGELOG.md)，版本为 0.1.1，标签 `memory-source-highlights-v0.1.1`。
 
-- 使用原版“回忆：启示”（mem.revelation）图像作为项目 logo。
-- 增加工坊要求的 100×100 `cover.png`，构建包和安装脚本同步包含封面。
-- 构建包文件名自动跟随 synopsis 中的版本号，补充图像来源说明。
-- 阅读回忆识别、掌握状态判断及 UI 行为保持 0.2.0 的实现。
+原 Book Memory Hints 的历史版本请查看 [main 分支更新记录](https://github.com/bai0012/book-of-hours-memory-hints/blob/main/CHANGELOG.md)；本分支保留其源码不表示本次同时发布或升级书籍详情 DLL。
 
-## 0.2.0 — 2026-11-28
-
-- 改用游戏内置 DLL MOD 加载器，需启用官方 GHIRBI，不再依赖 BepInEx。
-- 回忆详情通过原版性相网格显示图片和数值，替代纯文字性相列表。
-- 正确处理重复预览、物品切换、隐藏和语言刷新。
-- 完成 22 项原生加载及 UI 集成检查；离线及旧档解析检查共 917 条断言通过。
-
-## 0.1.0 — 2026-11-28
-
-- 完成当前游戏版本的数据、程序集和 UI 调查。
-- 实现掌握状态判断、运行时阅读回忆提取和书籍属性栏图标。
-- 提供 BepInEx MVP、编译/安装脚本及验证记录。
+This branch releases Memory Source Highlights. Its [dedicated changelog](docs/MEMORY_SOURCE_HIGHLIGHTS_CHANGELOG.md) records 0.1.0 and 0.1.1. Book Memory Hints is a separate product; follow the main branch for its release history.

@@ -1,6 +1,8 @@
 # 回忆来源高亮 / Memory Source Highlights
 
-0.1.1 开发版，独立于 Book Memory Hints 的原生 DLL MOD。支持已核验的《司辰之书》`2026.1.f.3`、Unity `2022.3.62f3` / Windows Mono。
+0.1.1 预发布版，独立于 Book Memory Hints 的原生 DLL MOD。支持已核验的《司辰之书》`2026.1.f.3`、Unity `2022.3.62f3` / Windows Mono。
+
+**本分支发布：**[Release](https://github.com/bai0012/book-of-hours-memory-hints/releases/tag/memory-source-highlights-v0.1.1) · [安装包](https://github.com/bai0012/book-of-hours-memory-hints/releases/download/memory-source-highlights-v0.1.1/MemorySourceHighlights-Native-0.1.1.zip) · [English](../README_EN.md) · [更新记录](MEMORY_SOURCE_HIGHLIGHTS_CHANGELOG.md)
 
 ## 使用
 
@@ -81,7 +83,7 @@ mods/
 
 日志搜索 `[Memory Source Highlights]`。设置环境变量 `BOH_MEMORY_SOURCES_DEBUG=1` 后启动游戏，可记录每次匹配的原版物品数、额外来源数和跳过的不支持效果。
 
-技术依据、支持边界和验证结果见随包的 `MEMORY_SOURCE_HIGHLIGHTS_TECHNICAL.md`，或仓库 `docs/MEMORY_SOURCE_HIGHLIGHTS_TECHNICAL.md`。
+技术依据、支持边界和验证结果见随包的 `docs/MEMORY_SOURCE_HIGHLIGHTS_TECHNICAL.md`，或仓库 `docs/MEMORY_SOURCE_HIGHLIGHTS_TECHNICAL.md`。
 
 ## English
 

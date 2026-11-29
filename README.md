@@ -1,112 +1,55 @@
-<img src="docs/images/logo.png" alt="Book Memory Hints" width="100" align="right">
+# Memory Source Highlights / 回忆来源高亮
 
-> 本分支新增独立 MOD **Memory Source Highlights（回忆来源高亮）**：升级技艺时点击回忆槽，或在任意位置中键单击教诲，高亮能产出合适回忆的已掌握书籍与已调查物品。安装和使用见 [独立 MOD 说明](docs/MEMORY_SOURCE_HIGHLIGHTS.md)。下文保留原书籍回忆提示 MOD 的说明。
+**0.1.1 · 预发布 / Pre-release · 当前分支 `feature/memory-source-highlights`**
 
-# 司辰之书：书籍阅读回忆提示
+[English](README_EN.md) · [Release](https://github.com/bai0012/book-of-hours-memory-hints/releases/tag/memory-source-highlights-v0.1.1) · [安装包](https://github.com/bai0012/book-of-hours-memory-hints/releases/download/memory-source-highlights-v0.1.1/MemorySourceHighlights-Native-0.1.1.zip) · [源码包](https://github.com/bai0012/book-of-hours-memory-hints/releases/download/memory-source-highlights-v0.1.1/MemorySourceHighlights-source-0.1.1.zip) · [分支与产品选择](docs/BRANCHES.md)
 
-**0.2.1 原生加载版**：已掌握书籍的原版性相栏中显示阅读回忆；悬浮或点击回忆图标，显示本地化名称、描述，以及**原版性相图片和数值**。未掌握书籍不显示回忆。
+独立的回忆来源高亮 MOD。升级技艺时点击空回忆槽，或在任意位置中键单击教诲，高亮相容的现有回忆，以及能产出相容回忆的已掌握书籍和已调查物品。
 
-[下载最新 Release](https://github.com/bai0012/book-of-hours-memory-hints/releases/latest) · [0.2.1 安装包](https://github.com/bai0012/book-of-hours-memory-hints/releases/download/v0.2.1/BookMemoryHints-Native-0.2.1.zip)
+## 安装与更新
 
-[查看简体中文界面示例](docs/images/preview-zh-hans.png)（包含测试书籍及回忆信息）。
+支持已核验的 Windows x64、游戏 `2026.1.f.3`、Unity `2022.3.62f3` / Mono。使用**游戏原生 DLL MOD 管理器**，需要官方 **GHIRBI**；无需 BepInEx、Doorstop 或修改原版游戏文件，Harmony 2.3.6 已附带。
 
-## 本版变化
-
-- 回忆详情使用原版 `AureateAspectsDisplay` / `AureateElementFrame` 显示性相图片，替代 0.1.0 的纯文字列表。
-- 使用游戏内置 DLL MOD 加载器，**不再需要 BepInEx、Doorstop 或修改游戏安装文件**。
-- 需安装并在游戏 MOD 菜单启用官方 **GHIRBI**，这是当前版本内置加载器的要求；本 MOD 不修改或绕过该检查。
-- 书籍掌握判断、阅读回忆提取、旧存档兼容和不改变实际性相的原则保持一致。
-
-支持目标：Windows x64、游戏 `2026.1.f.3`、Unity `2022.3.62f3` / Mono。依赖的 Harmony 2.3.6 已随原生安装包附带。
-
-## 安装
-
-1. 关闭游戏。如曾安装 0.1.0 BepInEx 版，删除游戏目录的 `BepInEx/plugins/BookMemoryHints/BookMemoryHints.dll`，避免两版同时加载。共享 BepInEx 和其他插件可以保留。
-2. 解压 `BookMemoryHints-Native-0.2.1.zip`，将里面完整的 `BookMemoryHintsNative` 文件夹放入：
+1. 关闭游戏，下载 **MemorySourceHighlights-Native-0.1.1.zip**，将整个 `MemorySourceHighlightsNative` 文件夹解压到：
 
    `%USERPROFILE%\AppData\LocalLow\Weather Factory\Book of Hours\mods`
 
-   也可在游戏设置中使用“浏览文件”找到该目录。
-3. 在游戏 MOD 菜单启用官方 **GHIRBI** 和 **Book Memory Hints Native**，然后完整退出并重新启动游戏。只重新读取存档不会重新加载 DLL。
+2. 在原生管理器启用官方 GHIRBI 和 **Memory Source Highlights Native**，完全退出后重新启动。
+3. 更新时关闭游戏后覆盖同名文件夹；同一个 MOD 的本地/工坊版仅启用一份。源码 ZIP 不是玩家安装包。
 
-安装后的核心结构：
+Book Memory Hints 0.2.2 与 0.3.0 二选一；高亮 MOD 使用不同文件夹，可独立或配合使用。完整目录结构、旧 BepInEx 迁移、工坊条目标识保留、升级/回退见 [安装说明](docs/INSTALLATION.md)。
 
-```text
-mods/
-  BookMemoryHintsNative/
-    synopsis.json
-    cover.png
-    dll/
-      BookMemoryHintsNative.dll
-      0Harmony.dll
-      Harmony.LICENSE
-```
+## 使用
 
-无需安装其他代码加载器。GHIRBI 可从游戏官方发布的 Steam Workshop 项目获取；已有 GHIRBI 的玩家直接启用即可。
+- **槽位方式：**研究（Consider）中放入技艺和教诲，点击空的回忆槽。魂质可尚未放入；研究需未开始，槽位活动且未封锁。
+- **全局快捷方式：**在任意位置中键单击教诲，无需打开研究。按被点击教诲的性相筛选，不采用当前打开技艺的性相；左右键和拖拽保持原样。
+- 来源需先正常阅读/调查，取得回忆后才放入槽位。提示不会把书籍/物品变成回忆，不保证已具备所有阅读/调查条件。
+- 点击教诲/魂质槽或制作工作站回忆槽不追加来源；全局中键操作则独立于升级现场。
 
-本版已包含 100×100 的 `cover.png`。在游戏 MOD 管理界面可通过上传按钮发布到创意工坊；首次上传生成的 `serapeum_catalogue_number.txt` 请保留，以便后续更新同一条目。
+来源/详情提示遵循书籍掌握和物品发现规则。随机产出、动态表达式、自定义脚本和重写 UI 的组合可能需要适配；不改变配方匹配、升级消耗、实际物品性相或产出逻辑。
 
-## 编译与脚本安装
+## 存档与知识
 
-需要正版游戏文件与 .NET SDK 8。脚本下载的 SDK 保存在项目 `.tools/`，Harmony 与编译引用通过 NuGet 还原。
+可独立记录调查知识于 `MemorySourceHighlights/discoveries`，并只读复用调查版的 `BookMemoryHints/discoveries`。没有独立记录的旧调查需重做一次；书籍原生掌握直接生效。
+
+独立知识按角色累计，改名或切换语言不丢失，回退同角色旧存档不会撤销。独立目录不会保证随 Steam 原版云存档同步，迁移需另行备份。卸载保留知识文件，重置及导入关系见安装说明。
+
+## 开发、验证与卸载
+
+需要 .NET SDK 8 与本地正版游戏程序集：
 
 ```powershell
 .\tools\bootstrap.ps1
-.\tools\build.ps1 -GameDir 'B:\SteamLibrary\steamapps\common\Book of Hours'
-.\tools\install.ps1 -GameDir 'B:\SteamLibrary\steamapps\common\Book of Hours'
+.\tools\build-memory-source-highlights.ps1
+.\tools\install-memory-source-highlights.ps1
 ```
 
-安装脚本复制到本地原生 MOD 目录，并移除本插件的旧版 BepInEx DLL；不修改 `mods.txt` 或替玩家启用 GHIRBI。自定义存档目录可使用 `-ModsDir 'C:\your\mods'`。编译命令本身不自动安装。
+构建生成 `artifacts/MemorySourceHighlights-Native-0.1.1.zip` 和源码 ZIP，不自动部署。安装脚本可用 `-ModsDir` 指定实际配置目录。卸载前关闭游戏；删除 `MemorySourceHighlightsNative` 或单独运行 `tools/uninstall-memory-source-highlights.ps1` 后重启。其他 MOD 和官方 GHIRBI 保留。
 
-输出：
+[开发环境与复现](docs/DEVELOPMENT.md) · [功能/技术说明](docs/MEMORY_SOURCE_HIGHLIGHTS.md) · [验证记录与边界](docs/MEMORY_SOURCE_HIGHLIGHTS_TECHNICAL.md) · [故障排查](docs/TROUBLESHOOTING.md) · [发布约定](docs/RELEASING.md)
 
-- `src/BookMemoryHints/bin/Release/net472/BookMemoryHintsNative.dll`
-- `artifacts/BookMemoryHints-Native-0.2.1.zip`
-- `artifacts/BookMemoryHints-source-0.2.1.zip`
+原生检查使用隔离游戏副本、合成实例/受限替身；完整实际游玩、真实鼠标、保存/读档和所有第三方组合仍需确认。初始调查文档保留作历史依据，当前行为以本分支说明与代码为准。
 
-单独编译：
+日志搜索 `[Memory Source Highlights]`；详细诊断变量为 `BOH_MEMORY_SOURCES_DEBUG=1`，设置后重启游戏进程。
 
-```powershell
-dotnet build .\src\BookMemoryHints\BookMemoryHints.csproj -c Release '-p:GameDir=B:\SteamLibrary\steamapps\common\Book of Hours'
-```
-
-发布包不包含游戏程序集、原始书籍数据、用户存档或开发探针。
-
-## 显示与兼容范围
-
-- 从当前书籍实例的 `readable`、`mystery.*`、`mastery.*` 判断；mastery 达到相应 mystery 难度后才解锁对应阅读通道。
-- 从已经导入和继承完成的运行时 Element/XTriggers 获取 `reading.*` 的确定性 Spawn，目标必须有 `memory` 性相。支持秘史 Numen；排除首次课题和 intro。
-- 多个确定性回忆分别显示，同一通道重复 Spawn 合计数量，不同通道相同回忆去重并取最大数量。
-- 回忆性相网格克隆自该窗口的原版网格，使用游戏图片、间距、数量标签与自动换行。沿用原版规则：数量 1 通常不额外印数字。
-- 性相小图标是悬浮详情中的说明，不会抢占鼠标、改变选中物品或关闭自身的父级预览。回忆主图标的原版悬浮/点击交互保持可用。
-- 切换书籍、普通物品或语言、关闭详情时，正确清理/刷新图标。没有每帧扫描、额外阅读存档、真实性相写入或玩法 Hook。
-- 随机效果、动态数量、非 Spawn、通配符产出和自定义脚本奖励暂时保守跳过。采用其他掌握状态或重写 UI 的内容 MOD 需要专门适配。
-
-## 卸载与调试
-
-关闭游戏，删除 `mods/BookMemoryHintsNative` 文件夹；或者执行：
-
-```powershell
-.\tools\uninstall.ps1 -GameDir 'B:\SteamLibrary\steamapps\common\Book of Hours'
-```
-
-然后重启游戏。无需移除存档中的任何记录。脚本不删除 GHIRBI、其他 MOD 或共享加载器。
-
-日志在原版存档目录的 `Player.log` 中，搜索 `[Book Memory Hints]`。成功加载时包含 `0.2.1 enabled through the game's native DLL loader`。需要跳过效果的诊断信息时，在带有环境变量 `BOH_MEMORY_HINTS_DEBUG=1` 的进程中启动游戏。
-
-## 验证与技术资料
-
-```powershell
-# 默认 build.ps1 也会执行全部原版书籍数据检查
-.\.tools\dotnet\dotnet.exe run --project .\tests\BookMemoryHints.Tests -c Release -- 'B:\SteamLibrary\steamapps\common\Book of Hours'
-
-# 额外只读检查既有存档
-.\.tools\dotnet\dotnet.exe run --project .\tests\BookMemoryHints.Tests -c Release -- 'B:\SteamLibrary\steamapps\common\Book of Hours' 'C:\path\to\save.json'
-
-# 在独立游戏副本及独立 Unity 配置目录验证原生加载与 UI；需要本机已安装官方 GHIRBI
-.\tools\runtime-probe.ps1
-```
-
-探针 DLL 只能用于独立测试环境。详见 [0.2.1 原生加载及图标实现](docs/NATIVE_LOADER.md)、[验收记录](docs/VALIDATION.md)。初始版本的 [技术调查](docs/INVESTIGATION.md) 和 [实现方案](docs/IMPLEMENTATION_PLAN.md) 保留为历史依据。
-
-源码采用 MIT 许可；logo 采用原版“回忆：启示”图像，图像归属见 [ASSET_CREDITS.md](ASSET_CREDITS.md)。Harmony 许可随 DLL 附带。
+源码采用 [MIT](LICENSE)；原版图像与截图归原权利人，不适用源码 MIT，见 [图像来源](ASSET_CREDITS.md)。编译制品只上传 Release，不进入 Git 历史。GitHub 发布不会自动更新 Steam 工坊。
