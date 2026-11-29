@@ -1,5 +1,7 @@
 <img src="docs/images/logo.png" alt="Book Memory Hints" width="100" align="right">
 
+> 本分支新增独立 MOD **Memory Source Highlights（回忆来源高亮）**：升级技艺时点击回忆槽，高亮能产出合适回忆的已掌握书籍与已调查物品。安装和使用见 [独立 MOD 说明](docs/MEMORY_SOURCE_HIGHLIGHTS.md)。下文保留原书籍回忆提示 MOD 的说明。
+
 # 司辰之书：书籍阅读回忆提示
 
 **0.2.1 原生加载版**：已掌握书籍的原版性相栏中显示阅读回忆；悬浮或点击回忆图标，显示本地化名称、描述，以及**原版性相图片和数值**。未掌握书籍不显示回忆。

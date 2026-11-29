@@ -1,0 +1,8 @@
+{
+  "name": "Memory Source Highlights Native",
+  "author": "Book Memory Hints contributors",
+  "version": "0.1.0",
+  "description": "Highlight known books and items that can produce a suitable memory when clicking an empty skill-upgrade memory slot.",
+  "description_long": "Place a Skill and a Lesson in Consider, then click an empty Memory slot. Native memory highlighting is extended to mastered books and successfully investigated items whose memories fit that slot. Independent native DLL mod; requires official GHIRBI. No gameplay or save-field changes. Restart after enabling or disabling.",
+  "tags": ["UI", "Quality of Life"]
+}
