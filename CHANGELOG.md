@@ -1,5 +1,17 @@
 # 更新记录
 
+## Aspect Intersection Filter 0.1.0（开发版）— 2026-11-29
+
+- 新独立分支 `feature/aspect-intersection-filter`，原生管理器加载，依赖官方 GHIRBI。
+- 中键性相图标累加/移除条件，按每项至少 1 点取交集；左键空白清除。
+- 自有持续金色边框、原生条件图标状态栏及命中计数，不改实际性相或原版高亮状态。
+- 目录/载荷事件驱动刷新，处理遮蔽物品、语言、窗口与卸载；无需额外存档。
+- 独立构建/安装/卸载/测试工具、中英文说明；83 项逻辑与 30 项隔离原生检查通过。
+
+English: independent native AND aspect filter, middle-click toggle, empty-click clear, persistent owned gold borders, native status icons and event-driven updates. Development build; no independent Release published yet.
+
+下列为原书籍 MOD 的历史记录。
+
 ## 0.2.2 — 2026-11-29
 
 - 完善中英文 README、分支/产品索引、原生安装/升级/卸载、开发环境、故障排查与发布说明。

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <CopyGameReferences>true</CopyGameReferences>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/AspectIntersectionFilter/AspectSelection.cs" Link="AspectSelection.cs" />
+  </ItemGroup>
+</Project>

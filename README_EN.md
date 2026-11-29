@@ -1,52 +1,55 @@
-# Book Memory Hints
+# Aspect Intersection Filter
 
-**0.2.2 · Stable · branch `main`**
+**0.1.0 · Development · `feature/aspect-intersection-filter`**
 
-[简体中文](README.md) · [Release](https://github.com/bai0012/book-of-hours-memory-hints/releases/tag/v0.2.2) · [Native ZIP](https://github.com/bai0012/book-of-hours-memory-hints/releases/download/v0.2.2/BookMemoryHints-Native-0.2.2.zip) · [Source ZIP](https://github.com/bai0012/book-of-hours-memory-hints/releases/download/v0.2.2/BookMemoryHints-source-0.2.2.zip) · [Choose a branch/product](docs/BRANCHES.md)
+[简体中文](README.md) · [Implementation and validation](docs/aspect-intersection-filter.md) · [Other mods](docs/BRANCHES.md)
 
-Show reading memories in the native aspect bar for mastered books. Hover or click a memory to see its localized name, description, native aspect icons and values. Unmastered books stay hidden. Version 0.2.2 updates documentation and release guidance; gameplay behavior is unchanged from 0.2.1.
+An independent Book of Hours UI mod. **Middle-click aspect icons to persistently highlight items containing ALL selected aspects. Left-click empty space to clear.**
 
-## Install and update
+Middle-click **Forge**, then **Tool**: only items containing both receive a gold border. Middle-click either aspect again to remove it. The bottom status bar shows native criterion icons and the match count; its icons also support removal.
 
-Verified target: Windows x64, Book of Hours `2026.1.f.3`, Unity `2022.3.62f3` / Mono. Uses the **built-in native DLL mod loader** and requires official **GHIRBI**. No BepInEx, Doorstop or original-game-file edits are required. Harmony 2.3.6 is included.
+## Behavior
 
-1. Close the game. Extract the complete `BookMemoryHintsNative` folder from **BookMemoryHints-Native-0.2.2.zip** into:
+- Each criterion means **at least one point**. Clicking Forge 6 requests Forge presence, not a minimum of six.
+- Criteria combine with **AND**. Custom content aspects work without a fixed list.
+- Uses **actual current item aspects**, including mutations. Does not predict reading, crafting or investigation rewards.
+- Searches visible world items and visible input/output areas. Shrouded items, hidden contents and non-item payloads are excluded.
+- Updates after item, aspect, catalogue and window changes. Scene changes, loading another game and exiting clear the filter; criteria are not saved.
+- Left-click empty tabletop, a native blank panel or the bar background to clear. Removing the final criterion also clears. Right-clicking, background dragging and normal item clicks do not clear it.
+- Native aspect tooltips remain available. Their repeating single-aspect hover pulses are suppressed while filtering so they do not obscure the intersection.
+
+## Native installation
+
+Verified on Windows x64, game `2026.1.f.3`, Unity `2022.3.62f3` / Mono. Requires **official GHIRBI and the built-in DLL loader**. No BepInEx; Harmony 2.3.6 is included.
+
+1. Close the game. Extract the complete `AspectIntersectionFilterNative` folder from `AspectIntersectionFilter-Native-0.1.0.zip` into:
 
    `%USERPROFILE%\AppData\LocalLow\Weather Factory\Book of Hours\mods`
 
-2. Enable official GHIRBI and **Book Memory Hints Native** in the game's mod manager, then fully exit and restart. Reloading a save does not reload DLLs.
-3. Close the game before updating and overwrite the same folder. Enable only one Workshop/local copy of each mod. Source ZIPs are for developers, not player installation.
+2. Enable official **GHIRBI** and **Aspect Intersection Filter Native** in the mod menu.
+3. Fully quit and restart. Close the game before overwriting the folder for updates; enable only one local/Workshop copy.
 
-Choose either Book Memory Hints 0.2.2 or 0.3.0; they share one folder. Memory Source Highlights is a separate optional mod. See [installation](docs/INSTALLATION.md) for layout, migration, Workshop identifiers and rollback.
+To uninstall, close the game, delete `AspectIntersectionFilterNative` and restart, or run `tools/uninstall-aspect-intersection-filter.ps1`. No save changes, extra records, recipe changes, actual aspect changes, quantity changes or native material changes.
 
-## Use
+This is a separate fourth feature branch and may coexist with the book detail and memory source mods. This shortcut targets **aspect icons**; Memory Source Highlights targets **Lesson cards**. No independent Release is published yet; see the branch index for existing products.
 
-Select a mastered book and inspect the added memory icon. Native localized names, descriptions, aspect images and values appear in the preview.
+## Build and validate
 
-Unmastered books and undiscovered/shrouded items remain hidden. Random or dynamic rewards, scripted production and UI replacements may be unsupported. This mod does not change actual item aspects, recipe acceptance, upgrade costs or rewards.
-
-## Saves and knowledge
-
-No extra reading history is saved. Existing mastered books work immediately, without adding fields to native saves.
-
-This stable build supplies book-detail hints only. Investigation hints and source highlighting are separate choices in the branch index.
-
-## Build, verify and remove
-
-Use .NET SDK 8 and your own game assemblies. The build script does not install automatically:
+Requires .NET SDK 8 and locally installed game assemblies. Game DLLs are not redistributed.
 
 ```powershell
 .\tools\bootstrap.ps1
-.\tools\build.ps1
-.\tools\install.ps1
+.\tools\build-aspect-intersection-filter.ps1
+# Optional deployment; close the game first
+.\tools\install-aspect-intersection-filter.ps1
+# Native integration in an isolated game copy and profile
+.\tools\test-aspect-intersection-filter.ps1
 ```
 
-Output: `artifacts/BookMemoryHints-Native-0.2.2.zip` and a source ZIP. Use `-GameDir` for the game installation, `-ModsDir` for a custom mod directory. To remove the mod, close the game, delete `BookMemoryHintsNative` or separately run `tools/uninstall.ps1`, then restart. Other mods and GHIRBI remain installed.
+Output: `artifacts/AspectIntersectionFilter-Native-0.1.0.zip`; building does not install. Scripts accept `-GameDir`; deployment scripts accept `-ModsDir`. Use `AspectIntersectionFilter.sln`. Original book projects and tools remain available but are not included in this mod package.
 
-[Development](docs/DEVELOPMENT.md) · [Implementation](docs/NATIVE_LOADER.md) · [Validation scope](docs/VALIDATION.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Release policy](docs/RELEASING.md)
+83 logic checks and 30 isolated native checks pass. Chinese/English UI and coexistence with Book Memory Hints 0.3.0 and Memory Source Highlights 0.1.1 were checked. The probe uses real native content/prefabs and bounded catalogue doubles. Full physical mouse play, all furniture layouts, loading flows and arbitrary third-party combinations still require playtesting; see the implementation document.
 
-Native probes use an isolated game/profile and controlled fixtures. They do not constitute a full playthrough, hardware mouse test, save/reload acceptance or exhaustive third-party compatibility testing. Report versions, reproduction steps and relevant `Player.log` lines; remove personal information first.
+Set `BOH_ASPECT_FILTER_DEBUG=1` before launching for logs prefixed `[Aspect Intersection Filter]`. If inactive, check GHIRBI, enablement, folder nesting and a full restart. Unsupported UI versions log an error and disable the mod.
 
-Log prefix: `[Book Memory Hints]`. Debug variable: `BOH_MEMORY_HINTS_DEBUG=1` (restart the process).
-
-Source code is [MIT](LICENSE). Game artwork and screenshots are excluded; see [asset credits](ASSET_CREDITS.md). Compiled artifacts are release assets only. Publishing on GitHub does not update Steam Workshop.
+Source: [MIT](LICENSE). Cover artwork reuses the credited Memory: Revelation image; see [asset credits](ASSET_CREDITS.md). Binaries, test copies and decompilation outputs stay out of Git; artifacts belong in GitHub Releases.

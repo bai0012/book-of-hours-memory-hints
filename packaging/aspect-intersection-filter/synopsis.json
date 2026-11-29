@@ -1,0 +1,8 @@
+{
+  "name": "Aspect Intersection Filter Native",
+  "author": "bai0012",
+  "version": "0.1.0",
+  "description": "Middle-click aspect icons to highlight items containing ALL selected aspects. Click empty space to clear.",
+  "description_long": "Independent UI mod. Requires official GHIRBI for the game's built-in DLL loader. No BepInEx. No save data or gameplay changes. Restart after enabling or disabling.",
+  "tags": ["UI", "Quality of Life"]
+}
