@@ -1,5 +1,14 @@
 # 更新记录
 
+## 0.2.2 — 2026-11-29
+
+- 完善中英文 README、分支/产品索引、原生安装/升级/卸载、开发环境、故障排查与发布说明。
+- 明确书籍稳定版、调查预发布版和独立高亮 MOD 的区别，避免重复启用同一 MOD 的本地/工坊副本。
+- 发布包同步提供英文说明及通用文档；源码附件严格对应发布标签，附 SHA-256 校验。
+- 仅文档、打包与版本标识修订，游戏功能沿用 0.2.1。
+
+English: bilingual documentation and packaging revision; gameplay behavior is unchanged from 0.2.1. Historical tags remain unchanged.
+
 ## 0.2.1 — 2026-11-28
 
 - 使用原版“回忆：启示”（mem.revelation）图像作为项目 logo。

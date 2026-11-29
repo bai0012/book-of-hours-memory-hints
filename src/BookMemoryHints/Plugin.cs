@@ -12,7 +12,7 @@ public sealed class Plugin : MonoBehaviour
 {
     public const string Id = "bookofhours.bookmemoryhints";
     public const string Name = "Book Memory Hints";
-    public const string Version = "0.2.1";
+    public const string Version = "0.2.2";
     internal static Plugin? Instance;
     internal readonly HashSet<WindowAnnotations> Windows = new HashSet<WindowAnnotations>();
     internal MemoryResolver Resolver = null!;
