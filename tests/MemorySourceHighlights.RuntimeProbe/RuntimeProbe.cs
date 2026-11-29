@@ -11,6 +11,7 @@ using SecretHistories.Core;
 using SecretHistories.Entities;
 using SecretHistories.Enums;
 using SecretHistories.Logic;
+using SecretHistories.Manifestations;
 using SecretHistories.Services;
 using SecretHistories.Spheres;
 using SecretHistories.UI;
@@ -30,6 +31,9 @@ public sealed class SourceProbe : MonoBehaviour
     private SourceProbeSlot? testedSlot;
     private Token? testedBook;
     private Token? testedItem;
+    private Token? testedLesson;
+    private static int NativeClicks;
+    private static SphereSpec? LastRequestedSpec;
     private static readonly HashSet<Token> Pulsed = new HashSet<Token>();
     private void Awake()
     {
@@ -38,6 +42,10 @@ public sealed class SourceProbe : MonoBehaviour
             prefix: new HarmonyMethod(typeof(SourceProbe), nameof(KeepScene)));
         harmony.Patch(AccessTools.Method(typeof(Token), nameof(Token.AttentionPls)),
             prefix: new HarmonyMethod(typeof(SourceProbe), nameof(ObservePulse)));
+        harmony.Patch(AccessTools.Method(typeof(NullManifestation), nameof(NullManifestation.HandlePointerClick)),
+            prefix: new HarmonyMethod(typeof(SourceProbe), nameof(ObserveNativeClick)));
+        harmony.Patch(AccessTools.Method(typeof(Meniscate), "FindMatchingElementTokens"),
+            prefix: new HarmonyMethod(typeof(SourceProbe), nameof(ObserveSpec)));
         StartCoroutine(Run());
     }
     private static bool KeepScene() => false;
@@ -46,6 +54,14 @@ public sealed class SourceProbe : MonoBehaviour
         if (!(__instance is SourceProbeToken)) return true;
         Pulsed.Add(__instance);
         return false; // Test tokens intentionally have no world manifestation.
+    }
+    private static void ObserveSpec(SphereSpec forSlotSpec) => LastRequestedSpec = forSlotSpec;
+    private static bool ObserveNativeClick(NullManifestation __instance, ref bool __result)
+    {
+        if (!(__instance is SourceProbeClickSurface)) return true;
+        NativeClicks++;
+        __result = true; // Bound native-handler passthrough without fake-card movement/UI.
+        return false;
     }
     private void Check(bool value, string message)
     {
@@ -79,6 +95,8 @@ public sealed class SourceProbe : MonoBehaviour
             {
                 var highlighted = Click(testedSlot!);
                 Check(highlighted.Contains(testedBook!) && highlighted.Contains(testedItem!), "source matching survives culture change: " + culture);
+                var lessonHighlighted = LessonClick(testedLesson!);
+                Check(lessonHighlighted.Contains(testedBook!) && lessonHighlighted.Contains(testedItem!), "lesson shortcut survives culture change: " + culture);
             }
             catch (Exception error) { File.AppendAllText(Output, "FAIL " + error + "\n"); Application.Quit(1); yield break; }
         }
@@ -219,9 +237,42 @@ public sealed class SourceProbe : MonoBehaviour
         Check(!mastered.Mutations.ContainsKey(memoryId), "memory hint never becomes a source mutation");
         var copy = new SourceMatcher(new MemoryResolver());
         Check(copy.CanSupply(mastered.Element, mastered.GetAspectsDividedByQuantity(false), false, spec, compendium.GetEntityById<Element>, null), "matcher works independently of the book-details mod");
+        var globalLesson = world.Create("x.preliminalmeter");
+        int originalClicks = NativeClicks;
+        string lessonSignature = Signature((ElementStack)globalLesson.Payload);
+        var shortcut = LessonClick(globalLesson);
+        Check(shortcut.Contains(nativeMemory) && shortcut.Contains(compatibleBook) && shortcut.Contains(item), "middle-clicking a world lesson highlights existing memories and known sources");
+        Check(!shortcut.Contains(book) && !shortcut.Contains(unread) && !shortcut.Contains(shrouded) && !shortcut.Contains(chair), "lesson shortcut retains Power and spoiler filtering");
+        Check(NativeClicks == originalClicks, "handled middle click does not enter the native click/double-click/movement handler");
+        Check(globalLesson.Sphere == world && globalLesson.Quantity == 1 && lessonSignature == Signature((ElementStack)globalLesson.Payload), "lesson shortcut preserves card location, quantity and aspects");
+        var shortcutSpec = LastRequestedSpec!;
+        var afterShortcut = (List<Token>)AccessTools.Method(typeof(Meniscate), "FindMatchingElementTokens").Invoke(Watchman.Get<Meniscate>(), new object[] { shortcutSpec });
+        Check(!afterShortcut.Contains(compatibleBook), "lesson shortcut scope is cleared before later native queries");
+        SetOpen(situation, false); SetOpen(secondSituation, false);
+        Check(LessonClick(globalLesson).Contains(compatibleBook), "global lesson shortcut works with no open research window");
+        SetOpen(situation, true); SetOpen(secondSituation, true);
+        SourceProbeWorld.TokensIn(world).Remove(globalLesson);
+        SourceProbeWorld.TokensIn(lessonInput).Add(globalLesson); globalLesson.Sphere = lessonInput;
+        Check(LessonClick(globalLesson).Contains(compatibleBook), "lesson inside research supports the same middle-click shortcut");
+        SourceProbeWorld.TokensIn(lessonInput).Remove(globalLesson);
+        SourceProbeWorld.TokensIn(world).Add(globalLesson); globalLesson.Sphere = world;
+        var different = compendium.GetEntitiesAsList<Element>().First(e => e.Aspects.AspectValue("lesson") > 0
+            && e.Aspects.AspectValue("lantern") > 0 && e.Aspects.AspectValue("knock") == 0 && e.Aspects.AspectValue("rose") == 0);
+        var differentLesson = world.Create(different.Id);
+        Check(LessonClick(differentLesson).Contains(book), "shortcut follows clicked lesson Powers instead of the open skill's Powers");
+        LessonClick(globalLesson);
+        Check(LessonClick(globalLesson, resetCooldown: false).Count == 0, "lesson shortcut shares native highlight cooldown");
+        Check(LessonClick(globalLesson, PointerEventData.InputButton.Left).Count == 0 && NativeClicks == originalClicks + 1, "left-click lesson passes through to native behavior without source pulse");
+        Check(LessonClick(globalLesson, PointerEventData.InputButton.Right).Count == 0 && NativeClicks == originalClicks + 2, "right-click lesson passes through unchanged");
+        Check(LessonClick(compatibleBook).Count == 0 && NativeClicks == originalClicks + 3, "middle-click non-lesson passes through unchanged");
+        Check(LessonClick(globalLesson, dragging: true).Count == 0, "dragging does not activate lesson shortcut");
+        ((ElementStack)globalLesson.Payload).IsShrouded = true;
+        Check(LessonClick(globalLesson).Count == 0, "shrouded lesson does not reveal sources");
+        ((ElementStack)globalLesson.Payload).IsShrouded = false;
         testedSlot = target;
         testedBook = compatibleBook;
         testedItem = item;
+        testedLesson = globalLesson;
     }
     private static void SetOpen(Situation situation, bool value) => AccessTools.PropertySetter(typeof(Situation), "IsOpen").Invoke(situation, new object[] { value });
     private static string Signature(ElementStack stack) => string.Join(";", stack.GetAspectsDividedByQuantity(false).OrderBy(p => p.Key).Select(p => p.Key + "=" + p.Value));
@@ -241,6 +292,14 @@ public sealed class SourceProbe : MonoBehaviour
         slot.OnPointerClick(new PointerEventData(EventSystem.current));
         return new HashSet<Token>(Pulsed);
     }
+    private static HashSet<Token> LessonClick(Token token, PointerEventData.InputButton button = PointerEventData.InputButton.Middle,
+        bool dragging = false, bool resetCooldown = true)
+    {
+        Pulsed.Clear();
+        if (resetCooldown) AccessTools.Field(typeof(Meniscate), "suitabilityPulseLastTriggered").SetValue(Watchman.Get<Meniscate>(), -10000f);
+        token.OnPointerClick(new PointerEventData(EventSystem.current) { button = button, dragging = dragging, clickCount = 1, clickTime = 10f });
+        return new HashSet<Token>(Pulsed);
+    }
 }
 
 // Bounded test doubles for catalogue contents; original slot click, native search,
@@ -257,6 +316,7 @@ public sealed class SourceProbeWorld : Sphere
         var token = new GameObject("SourceProbeToken").AddComponent<SourceProbeToken>();
         var stack = new ElementStack("sourceprobe-" + Guid.NewGuid().ToString("N"), Watchman.Get<Compendium>().GetEntityById<Element>(id), count, Timeshadow.CreateTimelessShadow(), Context.Unknown());
         token.Sphere = sphere;
+        AccessTools.Field(typeof(Token), "_manifestation").SetValue(token, new GameObject("SourceProbeClickSurface").AddComponent<SourceProbeClickSurface>());
         AccessTools.Field(typeof(Token), "_payload").SetValue(token, stack);
         stack.SetToken(token);
         TokensIn(sphere).Add(token);
@@ -278,3 +338,4 @@ public sealed class SourceProbeToken : Token
     public override void Awake() { }
     public override OccupiesSpaceAs OccupiesSpaceAs() => default;
 }
+public sealed class SourceProbeClickSurface : NullManifestation { }

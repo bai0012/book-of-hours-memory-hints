@@ -1,8 +1,12 @@
 # 回忆来源高亮 / Memory Source Highlights
 
-0.1.0 开发版，独立于 Book Memory Hints 的原生 DLL MOD。支持已核验的《司辰之书》`2026.1.f.3`、Unity `2022.3.62f3` / Windows Mono。
+0.1.1 开发版，独立于 Book Memory Hints 的原生 DLL MOD。支持已核验的《司辰之书》`2026.1.f.3`、Unity `2022.3.62f3` / Windows Mono。
 
 ## 使用
+
+**全局快捷操作（0.1.1 新增）：在任意位置用鼠标中键单击教诲。** 无需打开研究或放入技艺；按这张教诲的性相，高亮相容的现有回忆，以及能产出相容回忆的已掌握书籍、已调查物品。教诲留在原处，不会因为快捷操作被放入/移出槽位；左右键保持原版行为，拖拽不触发。
+
+也可以沿用原来的槽位操作：
 
 1. 打开“研究”（Consider），放入要升级的技艺和教诲。
 2. 点击一个空的回忆槽位；魂质可以尚未放入。
@@ -11,13 +15,13 @@
 
 匹配的是产出的回忆是否满足当前槽位，不是书籍或物品自身的性相。所有高亮使用原版短时提示效果和节流。高亮来源仍需经过正常阅读/调查，不会变成可以直接塞进回忆槽的物品。
 
-未掌握书籍、未调查物品、遮蔽物品不提示。仅放入技艺、点击教诲/魂质槽、点击制作工作站的回忆槽、研究已开始、目标槽已占用或被封锁时，不追加来源高亮。
+未掌握书籍、未调查物品、遮蔽物品不提示。槽位操作要求研究中放入技艺和教诲，且目标回忆槽为空、未封锁、研究未开始；点击教诲/魂质槽或工作站回忆槽不追加来源。全局中键快捷操作独立按被点击教诲的性相筛选，不采用当前打开技艺的性相；遮蔽、已失效或不具备可识别性相的教诲不触发快捷操作。
 
 ## 原生安装
 
 需要游戏官方 **GHIRBI**。无需 BepInEx、Doorstop，也不修改原版游戏文件。
 
-1. 关闭游戏，解压 `MemorySourceHighlights-Native-0.1.0.zip`。
+1. 关闭游戏，解压 `MemorySourceHighlights-Native-0.1.1.zip`。
 2. 将完整的 `MemorySourceHighlightsNative` 文件夹放入：
 
    `%USERPROFILE%\AppData\LocalLow\Weather Factory\Book of Hours\mods`
@@ -71,7 +75,7 @@ mods/
 .\tools\test-memory-source-highlights.ps1 -WithBookMemoryHints
 ```
 
-构建脚本生成 `artifacts/MemorySourceHighlights-Native-0.1.0.zip` 和源码 ZIP。不会自动安装或上传发布；安装脚本不会替玩家改正式启用列表。
+构建脚本生成 `artifacts/MemorySourceHighlights-Native-0.1.1.zip` 和源码 ZIP。不会自动安装或上传发布；安装脚本不会替玩家改正式启用列表。
 
 关闭游戏后删除 `mods/MemorySourceHighlightsNative`，或执行 `tools/uninstall-memory-source-highlights.ps1` 卸载。独立知识文件默认保留；关闭游戏后可删除本 MOD 的 `MemorySourceHighlights/discoveries` 以重置，Book Memory Hints 的记录由其自行管理。
 
@@ -82,6 +86,8 @@ mods/
 ## English
 
 Place a Skill and a Lesson in **Consider**, then click an empty **Memory** slot. Existing compatible memories keep their native highlighting. The mod additionally highlights mastered books and successfully investigated items whose resulting memories fit that exact slot. Read or investigate a highlighted source normally, then use the resulting memory to upgrade the Skill.
+
+**New in 0.1.1: middle-click a Lesson anywhere** to highlight memories and known sources matching that Lesson's Powers. You do not need to open Consider or insert a Skill. The shortcut leaves the Lesson in place; left/right clicks retain native behavior, and dragging does not activate it. It uses the clicked Lesson's Powers even when a different Skill is open in Consider.
 
 This is an independent native DLL mod requiring official **GHIRBI**. Extract `MemorySourceHighlightsNative` into the game's `mods` folder, enable it in the built-in mod manager, and restart the game. BepInEx is not required. It can run alongside Book Memory Hints.
 

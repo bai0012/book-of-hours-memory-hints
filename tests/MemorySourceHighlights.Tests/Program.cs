@@ -239,6 +239,37 @@ internal static class Program
         elements.Clear(); resolver.Clear();
     }
 
+    private static void LessonMatching()
+    {
+        var skill = Element("shortcut.skill", ("skill", 1), ("edge", 2), ("sky", 1), ("wisdom", 1));
+        skill.XTriggers["skillingup"] = new List<MorphDetails>();
+        var slot = new SphereSpec(typeof(Sphere), "shortcut.memory");
+        slot.Essential["memory"] = 1; slot.Required["edge"] = 1; slot.Required["sky"] = 1;
+        skill.Slots.Add(slot);
+        var lesson = Element("shortcut.lesson", ("lesson", 1), ("memory", 1), ("persistent", 1), ("edge", 1), ("boost.edge", 1), ("wisdom", 99));
+        var filter = SourceMatcher.LessonMemorySlot(lesson.Aspects, new[] { skill });
+        Check(filter != null && filter.Essential["memory"] == 1 && filter.Required.Count == 1 && filter.Required["edge"] == 1,
+            "Lesson shortcut uses Powers from skill-upgrade definitions, excluding memory/boost/persistent/wisdom traits");
+        lesson.Aspects["sky"] = 1;
+        var both = SourceMatcher.LessonMemorySlot(lesson.Aspects, new[] { skill })!;
+        Check(both.Required.Count == 2 && both.Required["edge"] == 1 && both.Required["sky"] == 1,
+            "Multi-Power lessons create native OR matching");
+        var memory = Element("shortcut.memory", ("memory", 1), ("sky", 1));
+        Check(both.CheckPayloadAllowedHere(Stack(memory)).MatchType == SlotMatchForAspectsType.Okay,
+            "One matching Power is enough for the lesson shortcut");
+        memory.Aspects.Remove("sky"); memory.Aspects["winter"] = 9;
+        Check(both.CheckPayloadAllowedHere(Stack(memory)).MatchType != SlotMatchForAspectsType.Okay,
+            "Unrelated memory is excluded despite high Power values");
+        var ordinary = new AspectsDictionary(lesson.Aspects) { ["lesson"] = 0 };
+        Check(SourceMatcher.LessonMemorySlot(ordinary, new[] { skill }) == null, "Non-lesson items never create a shortcut filter");
+        var unsupported = new AspectsDictionary { ["lesson"] = 1, ["memory"] = 1, ["unknown"] = 99 };
+        Check(SourceMatcher.LessonMemorySlot(unsupported, new[] { skill }) == null,
+            "Lesson without supported Powers does not fall back to all memories");
+        Check(SourceMatcher.LessonMemorySlot(lesson.Aspects, Array.Empty<Element>()) == null,
+            "Missing upgrade definitions fail closed");
+        elements.Clear(); resolver.Clear();
+    }
+
     private static void InstalledData(string gameDir, string? save)
     {
         var data = new Dictionary<string, JObject>(StringComparer.Ordinal);
@@ -356,6 +387,19 @@ internal static class Program
         }
         Check(skillCount > 60 && memorySlots > 500, "Corpus covers actual skill-dependent memory slots");
         Console.WriteLine($"Native matching matrix: {skillCount} skills, {memorySlots} memory slots.");
+        var skillDefinitions = elements.Values.Where(e => e.Aspects.AspectValue("skill") > 0 && e.XTriggers.ContainsKey("skillingup")).ToArray();
+        int lessonCount = 0;
+        foreach (var lesson in elements.Values.Where(e => e.Aspects.AspectValue("lesson") > 0 && e.Id != lessonFixture.Id))
+        {
+            var filter = SourceMatcher.LessonMemorySlot(lesson.Aspects, skillDefinitions);
+            Check(filter != null && filter.Required.Count > 0, "Installed lesson has a safe Power filter: " + lesson.Id);
+            Check(filter!.Required.Keys.All(k => lesson.Aspects.AspectValue(k) > 0
+                && skillDefinitions.Any(s => s.Aspects.AspectValue(k) > 0 && s.Slots.Any(slot => slot.Essential.AspectValue("memory") > 0 && slot.Required.ContainsKey(k)))),
+                "Installed lesson filter uses genuine upgrade Powers: " + lesson.Id);
+            lessonCount++;
+        }
+        Check(lessonCount > 60, "Corpus covers native lesson shortcut filters");
+        Console.WriteLine($"Lesson shortcut filters: {lessonCount} lesson definitions.");
         if (save != null)
         {
             // Only File.ReadAllText; never launch the game or write to this save.
@@ -389,6 +433,7 @@ internal static class Program
             InvestigationFixtures();
             DiscoveryPersistence();
             SourceMatching();
+            LessonMatching();
             if (args.Length > 0) InstalledData(args[0], args.Length > 1 ? args[1] : null);
             Console.WriteLine($"PASS: {assertions} assertions, using actual game model assemblies.");
             return 0;

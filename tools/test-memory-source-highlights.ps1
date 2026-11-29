@@ -40,7 +40,8 @@ Copy-Item -LiteralPath (Join-Path $GhirbiDir 'synopsis.json') -Destination $gate
 & (Join-Path $PSScriptRoot 'install-memory-source-highlights.ps1') -GameDir $probeDir -ModsDir $testMods
 $probeMod = Join-Path $testMods 'MemorySourceHighlightsProbe'
 New-Item -ItemType Directory -Force -Path (Join-Path $probeMod 'dll') | Out-Null
-@{name='Memory Source Highlights Probe';author='Development';version='0.1.0';description='Private native source-highlight integration probe.'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $probeMod 'synopsis.json') -Encoding utf8
+$probeVersion = (Get-Content -LiteralPath (Join-Path $RepoDir 'packaging\memory-source-highlights\synopsis.json') -Raw | ConvertFrom-Json).version
+@{name='Memory Source Highlights Probe';author='Development';version=$probeVersion;description='Private native source-highlight integration probe.'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $probeMod 'synopsis.json') -Encoding utf8
 Copy-Item -LiteralPath (Join-Path $RepoDir 'tests\MemorySourceHighlights.RuntimeProbe\bin\Release\net472\MemorySourceHighlightsProbe.dll') -Destination (Join-Path $probeMod 'dll') -Force
 Copy-Item -LiteralPath (Join-Path $RepoDir 'src\MemorySourceHighlights\bin\Release\net472\0Harmony.dll') -Destination (Join-Path $probeMod 'dll') -Force
 $enabledMods = @('BMHProbeGatekeeper','MemorySourceHighlightsNative','MemorySourceHighlightsProbe')

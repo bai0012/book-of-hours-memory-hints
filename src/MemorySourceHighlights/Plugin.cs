@@ -16,7 +16,7 @@ public sealed class Plugin : MonoBehaviour
 {
     public const string Id = "bookofhours.memorysourcehighlights";
     public const string Name = "Memory Source Highlights";
-    public const string Version = "0.1.0";
+    public const string Version = "0.1.1";
     internal static Plugin? Instance;
     internal MemoryResolver Resolver = null!;
     private SourceMatcher matcher = null!;
@@ -103,7 +103,8 @@ public sealed class Plugin : MonoBehaviour
     internal List<Token> AddSources(SphereSpec slotSpec, List<Token> nativeMatches)
     {
         var axe = Watchman.Get<HornedAxe>();
-        if (axe == null || !HasUpgradeContext(SlotClickScope.Current, slotSpec)) return nativeMatches;
+        if (axe == null || (!ReferenceEquals(LessonShortcutScope.Current, slotSpec)
+            && !HasUpgradeContext(SlotClickScope.Current, slotSpec))) return nativeMatches;
         var ownKnowledge = CurrentDiscoveries();
         var importedKnowledge = ownKnowledge != null ? ReadBookMemoryHintsKnowledge() : null;
         bool Known(string item, string memory) => ownKnowledge?.Contains(item, memory) == true
@@ -142,12 +143,50 @@ public sealed class Plugin : MonoBehaviour
         return SourceMatcher.IsUpgradeMemorySlot(spec, stacks, FindElement);
     }
 
+    internal bool HighlightLesson(Token token)
+    {
+        if (token.Defunct || !(token.Payload is ElementStack lesson) || lesson.Defunct || lesson.IsShrouded
+            || lesson.Quantity <= 0 || token.Sphere == null || token.Sphere.Defunct
+            || token.Sphere.Shrouded || token.Sphere.ContentsHidden) return false;
+        var aspects = lesson.GetAspectsDividedByQuantity(false);
+        if (aspects.AspectValue("lesson") <= 0) return false;
+        var compendium = Watchman.Get<Compendium>();
+        var meniscate = Watchman.Get<Meniscate>();
+        if (compendium == null || meniscate == null) return false;
+        var filter = SourceMatcher.LessonMemorySlot(aspects, compendium.GetEntitiesAsList<Element>());
+        if (filter == null) return false;
+        var previous = LessonShortcutScope.Current;
+        try
+        {
+            LessonShortcutScope.Current = filter;
+            meniscate.AttentionPlsOnElementsThatFitSlotSpec(filter);
+        }
+        finally { LessonShortcutScope.Current = previous; }
+        return true;
+    }
+
     internal void Invalidate() => Resolver.Clear();
     internal void Forget() { Resolver.Clear(); discoveries = null; characterDirectory = null; }
     private void OnDestroy()
     {
         harmony?.UnpatchAll(Id);
         if (ReferenceEquals(Instance, this)) Instance = null;
+    }
+}
+
+[HarmonyPatch(typeof(Token), nameof(Token.OnPointerClick))]
+internal static class LessonShortcutScope
+{
+    [ThreadStatic] internal static SphereSpec? Current;
+    private static bool Prefix(Token __instance, UnityEngine.EventSystems.PointerEventData eventData)
+    {
+        if (eventData == null || eventData.dragging
+            || eventData.button != UnityEngine.EventSystems.PointerEventData.InputButton.Middle) return true;
+        bool handled = false;
+        var plugin = Plugin.Instance;
+        plugin?.Guard("Highlighting lesson memory sources", () => handled = plugin.HighlightLesson(__instance));
+        // Consume only a supported lesson shortcut. Other clicks retain the native handler.
+        return !handled;
     }
 }
 

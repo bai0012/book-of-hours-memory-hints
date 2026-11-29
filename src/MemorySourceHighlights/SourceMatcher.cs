@@ -5,6 +5,7 @@ using SecretHistories.Core;
 using SecretHistories.Entities;
 using SecretHistories.Enums;
 using SecretHistories.Logic;
+using SecretHistories.Spheres;
 using SecretHistories.UI;
 
 namespace MemorySourceHighlights;
@@ -46,5 +47,22 @@ public sealed class SourceMatcher
         return definition.XTriggers.ContainsKey("skillingup")
             && (definition.Slots.Any(child => ReferenceEquals(child, slot))
                 || skills[0].Element.Slots.Any(child => ReferenceEquals(child, slot)));
+    }
+
+    /// <summary>Infer lesson Powers from imported skill-upgrade requirements, not UI sort groups or a fixed ID list.</summary>
+    public static SphereSpec? LessonMemorySlot(AspectsDictionary lesson, IEnumerable<Element> definitions)
+    {
+        if (lesson.AspectValue("lesson") <= 0) return null;
+        var powers = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var skill in definitions.Where(e => e.Aspects.AspectValue("skill") > 0 && e.XTriggers.ContainsKey("skillingup")))
+            foreach (var slot in skill.Slots.Where(s => s.Essential.AspectValue("memory") > 0 && s.Essential.AspectValue("lesson") <= 0))
+                foreach (var required in slot.Required)
+                    if (required.Value > 0 && skill.Aspects.AspectValue(required.Key) > 0 && lesson.AspectValue(required.Key) > 0)
+                        powers.Add(required.Key);
+        if (powers.Count == 0) return null; // Never fall back to matching every memory.
+        var filter = new SphereSpec(typeof(Sphere), "memory-source-highlights.lesson");
+        filter.Essential["memory"] = 1;
+        foreach (string power in powers) filter.Required[power] = 1;
+        return filter;
     }
 }
